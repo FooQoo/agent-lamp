@@ -23,6 +23,11 @@
   .card.waiting { background: var(--waiting-bg); color: var(--stopped-fg); }
   .card.done { background: var(--done-bg); color: var(--stopped-fg); }
   .card.working { background: var(--working-bg); color: var(--working-fg); }
+  /* burn-in: after a few minutes, stopped cards drop the bright fill */
+  .card.waiting.aged { background: #1c1600; color: #e0ad00; }
+  .card.done.aged { background: #031c0d; color: #16b85d; }
+  .card { transition: background 3s, color 3s; }
+  body { transition: transform 4s ease-in-out; }
   .label { font-weight: 800; letter-spacing: .02em; opacity: .75; }
   .project { font-weight: 900; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .detail { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

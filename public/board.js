@@ -2,6 +2,10 @@ const LABEL = { waiting: '待っています', done: '完了', working: '作業�
 const SOURCE = { 'claude-code': 'Claude Code', codex: 'Codex' };
 let data = { sessions: [] };
 let offset = 0; // server clock - local clock
+const params = new URLSearchParams(location.search);
+// Burn-in protection: bright fill only for the first N minutes after stopping.
+const FRESH_MS = Number(params.get('fresh') || 5) * 60_000;
+const SHIFT_MS = 120_000;
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -19,7 +23,8 @@ function card(s) {
   const src = SOURCE[s.source] || s.source;
   const head = s.state === 'working' ? '' : `<div class="label">${LABEL[s.state]}<span class="sid"> · ${esc(src)} ${esc(s.session.slice(0, 4))}</span></div>`;
   const time = s.state === 'working' ? elapsed(s.since) : `${elapsed(s.since)}前から`;
-  return `<div class="card ${s.state}">
+  const aged = s.state !== 'working' && Date.now() + offset - s.since > FRESH_MS;
+  return `<div class="card ${s.state}${aged ? ' aged' : ''}">
     ${head}
     <div class="project">${esc(s.project)}</div>
     <div class="row"><div class="detail">${esc(s.detail || LABEL[s.state])}</div><div class="elapsed">${time}</div></div>
@@ -32,12 +37,22 @@ function render() {
   const waiting = all.filter((s) => s.state === 'waiting').sort((a, b) => a.since - b.since);
   const done = all.filter((s) => s.state === 'done').sort((a, b) => b.since - a.since);
   const working = all.filter((s) => s.state === 'working').sort((a, b) => a.project.localeCompare(b.project));
-  const stopped = [...waiting, ...done];
+  // freshly stopped chats take the big slot; aged ones move down (dimmed, never hidden)
+  const isFresh = (s) => Date.now() + offset - s.since <= FRESH_MS;
+  const ordered = [...waiting, ...done];
+  const stopped = [...ordered.filter(isFresh), ...ordered.filter((s) => !isFresh(s))];
 
   const hero = $('hero');
   hero.hidden = stopped.length === 0;
   hero.innerHTML = stopped[0] ? card(stopped[0]) : '';
-  if (stopped[0]) hero.firstElementChild.style.height = '100%';
+  if (stopped[0]) {
+    hero.firstElementChild.style.height = '100%';
+    // fit long project names on one line by measuring the rendered width
+    const el = hero.querySelector('.project');
+    const max = Math.min(innerHeight * 0.17, innerWidth * 0.11);
+    el.style.fontSize = `${max}px`;
+    if (el.scrollWidth > el.clientWidth) el.style.fontSize = `${Math.floor(max * el.clientWidth / el.scrollWidth * 0.98)}px`;
+  }
   $('others').innerHTML = stopped.slice(1).map(card).join('');
   $('working').innerHTML = working.map(card).join('');
 
@@ -58,6 +73,14 @@ function connect() {
     $('conn').textContent = 'サーバーに接続できません（再接続を試みています）';
   };
 }
+
+// Burn-in protection: move the whole board slightly, so nothing stays on the same pixels.
+const SHIFTS = [[0, 0], [0.8, 0.4], [0.3, -0.8], [-0.7, -0.3], [-0.4, 0.8], [0.6, -0.5], [-0.8, 0.2]];
+let shift = 0;
+setInterval(() => {
+  const [x, y] = SHIFTS[++shift % SHIFTS.length];
+  document.body.style.transform = `translate(${x}vw, ${y}vh)`;
+}, SHIFT_MS);
 
 connect();
 setInterval(render, 1000);
