@@ -1,0 +1,62 @@
+# agent-lamp
+
+コーディングエージェントのセッションが止まったことを、離れた画面（Sidecar の iPad など）で知らせるステータス表示。
+
+- 青（暗め）: 作業中 / 黄: 許可や返事を待っている / 緑: 完了
+- 止まったセッションほど大きく表示する。音は鳴らさない
+- サーバーは `127.0.0.1:47615` だけで待ち受ける。会話本文・コマンド・ツール入力はアダプタで落とし、サーバーには送らない
+
+## 起動
+
+```sh
+cd ~/dev/fooqoo/agent-lamp
+npm start
+```
+
+ブラウザで <http://127.0.0.1:47615/> を開き、ウィンドウを Sidecar の画面へ移して全画面にする（Safari / Chrome で ⌃⌘F）。
+
+偽データで見た目を確認する:
+
+```sh
+npm run demo        # 5件のサンプル
+npm run demo:loop   # 1件を 作業中→許可待ち→作業中→完了 と5秒ごとに切り替える
+npm run demo:clear  # サンプルを消す
+```
+
+## 止め方
+
+`npm start` したターミナルで Ctrl+C。サーバーが止まっていても Claude Code には影響しない（hook は裏で動き、送信は1秒で諦めて常に正常終了する）。
+
+## Claude Code の hooks
+
+```sh
+scripts/hooks.sh diff        # ~/.claude/settings.json への変更差分を見る
+scripts/hooks.sh install     # 追加する（既存の hooks は残す。バックアップ: settings.json.bak-agent-lamp）
+scripts/hooks.sh uninstall   # agent-lamp の hooks だけを外す
+```
+
+状態の対応:
+
+| hook | 状態 |
+|---|---|
+| UserPromptSubmit / PreToolUse / PostToolUse / PostToolUseFailure / PermissionDenied | 作業中 |
+| PermissionRequest、Notification(permission_prompt) | 許可待ち |
+| PreToolUse(AskUserQuestion / ExitPlanMode)、Elicitation、Notification(elicitation_*, agent_needs_input) | 返事待ち |
+| StopFailure | エラーで停止（黄） |
+| Stop / Interrupt | 完了 / 中断（緑） |
+| SessionEnd | 表示から消す |
+
+6時間イベントがないセッションは自動で消える（`AGENT_LAMP_TTL_HOURS` で変更）。
+
+## 他のエージェントを足す
+
+共通の入口に、次の形の JSON（1件または配列）を POST する。
+
+```http
+POST http://127.0.0.1:47615/v1/events
+Content-Type: application/json
+
+{"source": "codex", "session": "<id>", "project": "<名前>", "state": "working|waiting|done|ended", "detail": "短い説明", "at": 1798000000000}
+```
+
+`at` はミリ秒。古い `at` のイベントは無視するので、非同期に届いても順序が崩れない。エージェントごとの変換は `adapters/` に置く。
