@@ -9,10 +9,17 @@
 
 ## 起動
 
+ログイン時に自動で立ち上がる（launchd、落ちても10秒ほどで再起動）。
+
 ```sh
-cd ~/dev/fooqoo/agent-lamp
-npm start
+scripts/autostart.sh install    # 自動起動を設定して今すぐ起動
+scripts/autostart.sh status     # 動いているか
+scripts/autostart.sh stop       # 止める（次のログインでまた立ち上がる）
+scripts/autostart.sh start      # 止めたあとに再開
+scripts/autostart.sh uninstall  # 自動起動を外す
 ```
+
+ログは `~/Library/Logs/agent-lamp.log`。Node のバージョンを変えたら `install` をやり直す。自動起動を使わずに手で動かすなら `npm start`。
 
 ブラウザで <http://127.0.0.1:47615/> を開き、ウィンドウを Sidecar の画面へ移して全画面にする（Safari / Chrome で ⌃⌘F）。
 
@@ -26,7 +33,7 @@ npm run demo:clear  # サンプルを消す
 
 ## 止め方
 
-`npm start` したターミナルで Ctrl+C。サーバーが止まっていても Claude Code には影響しない（hook は裏で動き、送信は1秒で諦めて常に正常終了する）。
+`scripts/autostart.sh stop`（手で `npm start` した場合は Ctrl+C）。サーバーが止まっていても Claude Code には影響しない（hook は裏で動き、送信は1秒で諦めて常に正常終了する）。
 
 ## Claude Code の hooks
 
