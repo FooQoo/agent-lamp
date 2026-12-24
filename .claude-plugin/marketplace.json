@@ -1,0 +1,14 @@
+{
+  "name": "agent-lamp",
+  "description": "The Agent Lamp plugin for Claude Code.",
+  "owner": {
+    "name": "FooQoo"
+  },
+  "plugins": [
+    {
+      "name": "agent-lamp",
+      "source": "./plugins/agent-lamp",
+      "description": "A glanceable board that shows which Claude Code sessions are working, waiting for you, or done."
+    }
+  ]
+}

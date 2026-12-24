@@ -1,0 +1,12 @@
+#!/bin/sh
+# Runs the downloaded binary. A hook does nothing while there is none yet.
+here=$(cd "$(dirname "$0")" && pwd) || exit 0
+. "$here/lib.sh"
+
+[ -x "$binary" ] && exec "$binary" "$@"
+[ "$1" = hook ] && exit 0
+if ! fetch; then
+  echo "agent-lamp could not be set up: $(tail -n 1 "$log" 2>/dev/null)" >&2
+  exit 1
+fi
+exec "$binary" "$@"

@@ -1,0 +1,15 @@
+{
+  "name": "agent-lamp",
+  "version": "0.2.0",
+  "description": "A glanceable board that shows which Claude Code sessions are working, waiting for you, or done.",
+  "author": { "name": "FooQoo" },
+  "license": "MIT",
+  "userConfig": {
+    "lan_board": {
+      "type": "boolean",
+      "title": "Show on home network",
+      "description": "Also show the board, read-only, to devices on your network that have its private link (/agent-lamp:pair). Off by default.",
+      "default": false
+    }
+  }
+}
