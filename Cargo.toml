@@ -1,0 +1,33 @@
+[package]
+name = "agent-lamp"
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+description = "A status board for coding agent sessions, fed by agent hooks"
+publish = false
+
+[lib]
+name = "agent_lamp"
+path = "src/lib.rs"
+
+[[bin]]
+name = "agent-lamp"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
+getrandom = "0.4"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "macros", "net", "sync", "time"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

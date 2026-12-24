@@ -1,0 +1,52 @@
+//! Sample cards, sent the way a real agent sends them.
+
+use std::process::ExitCode;
+
+use serde_json::json;
+
+use crate::foundation::clock::now_ms;
+use crate::foundation::local_http::{self, Reply};
+use crate::foundation::settings::Settings;
+
+pub(super) fn run(settings: &Settings, clear: bool) -> ExitCode {
+    if !clear && !super::start(settings) {
+        return super::fail("the board did not start");
+    }
+    let now = now_ms();
+    let card = |id: &str, project: &str, title: &str, state: &str, detail: &str, minutes: u64| {
+        json!({ "source": "demo", "session": id, "project": project, "title": title,
+                "state": if clear { "ended" } else { state }, "detail": detail,
+                "at": if clear { now } else { now - minutes * 60_000 } })
+    };
+    let mut events = vec![
+        card(
+            "1",
+            "shop",
+            "決済画面の修正",
+            "waiting",
+            "Bash の許可待ち",
+            1,
+        ),
+        card("2", "blog", "記事の下書き", "done", "完了", 3),
+        card(
+            "3",
+            "api",
+            "検索を速くする",
+            "waiting",
+            "質問への返事待ち",
+            9,
+        ),
+        card("4", "app", "テストの追加", "working", "Edit", 4),
+    ];
+    if !clear {
+        for (id, kind) in [("a", "Explore"), ("b", "Explore"), ("c", "Plan")] {
+            events.push(json!({ "source": "demo", "session": "4", "project": "app",
+                "subagent": { "id": id, "type": kind, "status": "running" } }));
+        }
+    }
+    let body = serde_json::Value::from(events).to_string();
+    match local_http::post(settings.port, "/v1/events", &[], &body) {
+        Reply::Status(204) => ExitCode::SUCCESS,
+        _ => super::fail("the board did not take the sample cards"),
+    }
+}

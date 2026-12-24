@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Agent Lamp">
+<meta name="theme-color" content="#000000">
+<title>Agent Lamp</title>
+<style>
+  :root {
+    --bg: #000;
+    --working-bg: #0a1a33;
+    --working-fg: #6f8fbf;
+    --waiting-bg: #ffc400;
+    --done-bg: #19d36b;
+    --stopped-fg: #000;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--bg); color: #fff; overflow: hidden; cursor: none; }
+  body {
+    font-family: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
+    display: flex; flex-direction: column; gap: 1.6vh; padding: 2vh 2vw;
+  }
+  .card { border-radius: 2.2vh; padding: 2.4vh 2.6vw; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+  .card.waiting { background: var(--waiting-bg); color: var(--stopped-fg); }
+  .card.done { background: var(--done-bg); color: var(--stopped-fg); }
+  .card.working { background: var(--working-bg); color: var(--working-fg); }
+  /* burn-in: after a few minutes, stopped cards drop the bright fill */
+  .card.waiting.aged { background: #1c1600; color: #e0ad00; }
+  .card.done.aged { background: #031c0d; color: #16b85d; }
+  .card { transition: background 3s, color 3s; }
+  body { transition: transform 4s ease-in-out; }
+  .label { font-weight: 800; letter-spacing: .02em; opacity: .75; }
+  .project { font-weight: 900; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .detail { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 2vw; }
+  .elapsed { font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sid { opacity: .7; }
+  .subs { font-weight: 700; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #hero .subs { font-size: 4vh; margin-top: 1vh; }
+  #others .subs { font-size: 2.4vh; }
+  #working .subs { font-size: 2vh; }
+  body.idle #working .subs { font-size: 3vh; }
+
+  /* hero: the most important stopped chat */
+  #hero { flex: 1 1 auto; min-height: 0; }
+  #hero .label { font-size: 4.5vh; }
+  #hero .project { font-size: min(17vh, 11vw); margin: 1vh 0; }
+  #hero .detail { font-size: 6vh; }
+  #hero .elapsed { font-size: 9vh; }
+
+  /* other stopped chats */
+  #others { display: grid; grid-template-columns: repeat(auto-fit, minmax(30vw, 1fr)); gap: 1.6vh; flex: 0 0 auto; }
+  #others .card { padding: 1.8vh 2vw; }
+  #others .label { font-size: 2.4vh; }
+  #others .project { font-size: 5.5vh; }
+  #others .detail { font-size: 2.8vh; }
+  #others .elapsed { font-size: 3.6vh; }
+
+  /* working chats: dim strip */
+  #working { display: flex; flex-wrap: wrap; gap: 1.2vh; flex: 0 0 auto; }
+  #working .card { flex: 1 1 22vw; padding: 1.4vh 1.6vw; }
+  #working .project { font-size: 3.4vh; }
+  #working .detail { font-size: 2.2vh; }
+  #working .elapsed { font-size: 2.6vh; }
+  body.idle #working { flex: 1 1 auto; align-content: center; }
+  body.idle #working .card { flex: 1 1 40vw; padding: 3vh 2.4vw; }
+  body.idle #working .project { font-size: 7vh; }
+  body.idle #working .detail, body.idle #working .elapsed { font-size: 3.6vh; }
+
+  #empty { flex: 1; display: none; align-items: center; justify-content: center; color: #333; font-size: 5vh; font-weight: 800; }
+  body.empty #empty { display: flex; }
+  #conn { position: fixed; right: 1.2vw; bottom: 1vh; font-size: 1.8vh; color: #555; }
+  #conn.ok { display: none; }
+</style>
+</head>
+<body class="empty">
+  <section id="hero" hidden></section>
+  <section id="others"></section>
+  <section id="working"></section>
+  <div id="empty">セッションはありません</div>
+  <div id="conn">サーバーに接続しています…</div>
+  <script src="/board.js"></script>
+</body>
+</html>
