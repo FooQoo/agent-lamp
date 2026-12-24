@@ -1,6 +1,6 @@
 {
   "name": "agent-lamp",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "A glanceable board that shows which coding agent sessions are working, waiting for you, or done.",
   "author": { "name": "FooQoo" },
   "license": "MIT",
@@ -8,7 +8,7 @@
     "lan_board": {
       "type": "boolean",
       "title": "Show on home network",
-      "description": "Also show the board, read-only, to devices on your network that have its private link (/agent-lamp:pair). Off by default.",
+      "description": "Also show the board, read-only, to devices on your network that have its private link (/agent-lamp:board qr). Off by default.",
       "default": false
     }
   }

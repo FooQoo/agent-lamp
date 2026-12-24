@@ -8,12 +8,20 @@ use std::path::{Path, PathBuf};
 const MAY_USE: &[(&str, &[&str])] = &[
     ("foundation", &[]),
     ("domain", &["foundation"]),
+    ("skills", &[]),
     ("autostart", &["foundation"]),
     ("server", &["domain", "foundation"]),
     ("agent", &["autostart", "domain", "foundation"]),
     (
         "cli",
-        &["agent", "autostart", "server", "domain", "foundation"],
+        &[
+            "skills",
+            "agent",
+            "autostart",
+            "server",
+            "domain",
+            "foundation",
+        ],
     ),
 ];
 

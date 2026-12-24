@@ -2,6 +2,7 @@
 # Runs the downloaded binary. A hook does nothing while there is none yet.
 here=$(cd "$(dirname "$0")" && pwd) || exit 0
 . "$here/lib.sh"
+export AGENT_LAMP_LAUNCHER="$here/agent-lamp" # `skills` names it in its commands
 
 [ -x "$binary" ] && exec "$binary" "$@"
 [ "$1" = hook ] && exit 0

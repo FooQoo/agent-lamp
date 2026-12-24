@@ -6,13 +6,14 @@ use std::process::{Command, ExitCode};
 
 use crate::foundation::local_http::{self, Reply};
 use crate::foundation::settings::{Settings, VERSION};
-use crate::{agent, autostart, server};
+use crate::{agent, autostart, server, skills};
 
 const USAGE: &str = "usage: agent-lamp <command>
 
   open [--pair]        start the board if needed and open it (--pair: the QR code)
   stop                 stop the board until the next `open`
   demo [--clear]       show sample cards, or remove them
+  skills               print the instructions for a coding agent
   serve                run the server in the foreground
   hook --agent <name>  report a hook event of claude or codex from standard input";
 
@@ -35,6 +36,11 @@ pub fn run() -> ExitCode {
         ["stop"] => stop(),
         ["demo"] => demo::run(&Settings::load(), false),
         ["demo", "--clear"] => demo::run(&Settings::load(), true),
+        ["skills"] => {
+            let launcher = std::env::var("AGENT_LAMP_LAUNCHER").ok();
+            print!("{}", skills::render(launcher.as_deref()));
+            ExitCode::SUCCESS
+        }
         ["--version"] => {
             println!("agent-lamp {VERSION}");
             ExitCode::SUCCESS
@@ -79,8 +85,8 @@ fn stop() -> ExitCode {
         return fail(&format!("cannot keep the board stopped: {e}"));
     }
     match local_http::post(settings.port, "/v1/shutdown", &[], "{}") {
-        Reply::Status(204) => println!("stopped; `agent-lamp open` starts it again"),
-        Reply::NotRunning => println!("not running; it stays stopped until `agent-lamp open`"),
+        Reply::Status(204) => println!("stopped until the board is opened again"),
+        Reply::NotRunning => println!("not running; it stays stopped until the board is opened"),
         _ => return fail("the board did not answer"),
     }
     ExitCode::SUCCESS

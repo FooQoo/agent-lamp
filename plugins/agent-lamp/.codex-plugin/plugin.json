@@ -1,12 +1,12 @@
 {
   "name": "agent-lamp",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "A glanceable board that shows which coding agent sessions are working, waiting for you, or done.",
   "author": {
     "name": "FooQoo"
   },
   "license": "MIT",
-  "skills": "./codex-skills/",
+  "skills": "./skills/",
   "hooks": "./hooks/codex.json",
   "interface": {
     "displayName": "Agent Lamp",

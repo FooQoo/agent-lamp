@@ -24,11 +24,11 @@ You do not edit any settings by hand. At the first session, the plugin downloads
 
 | Command | What it does |
 |---|---|
-| `/agent-lamp:open` | Opens the board, and starts it if needed |
-| `/agent-lamp:pair` | Shows a QR code to open the board on an iPad or phone |
-| `/agent-lamp:stop` | Stops the board until you open it again |
+| `/agent-lamp:board` | Opens the board, and starts it if needed |
+| `/agent-lamp:board qr` | Shows a QR code to open the board on an iPad or phone |
+| `/agent-lamp:board stop` | Stops the board until you open it again |
 
-In Codex, ask for it in words, such as “open Agent Lamp”. Codex runs a plugin's hooks only after you trust them: run `/hooks` once after you install or update the plugin.
+You can also ask in words, such as “open Agent Lamp”; in Codex, that is the way. Codex runs a plugin's hooks only after you trust them: run `/hooks` once after you install or update the plugin.
 
 Both tools share one board, and each card says which tool it belongs to. Install the plugin in one of them or in both.
 
@@ -37,12 +37,16 @@ After you install or change the plugin, start a new session or run `/reload-plug
 ## Show it on an iPad or phone
 
 1. In Claude Code, run `/plugin configure agent-lamp@agent-lamp`, turn on **Show on home network**, and start a new session. If you use only Codex, run `echo 1 > ~/.config/agent-lamp/lan` and restart the board.
-2. Run `/agent-lamp:pair` and scan the code. The device has to be on the same Wi-Fi.
+2. Run `/agent-lamp:board qr` and scan the code. The device has to be on the same Wi-Fi.
 3. In Safari, choose **Share** → **Add to Home Screen** to open it full screen, and set **Auto-Lock** to **Never**.
 
 Add `?lang=en` or `?lang=ja` to the address to choose the language, and `fresh=10` to keep cards bright for ten minutes. The address already has a `?`, so join them with `&`.
 
 On this Mac, the board can also be installed as an app from the browser's address bar or menu. It opens even while the board is stopped, and connects when the board is back.
+
+## Uninstall
+
+Stop the board and remove the plugin. The program, the private link's token, and the logs stay in `~/.config/agent-lamp`, because all tools share them; delete that folder to remove everything.
 
 ## Privacy
 
@@ -89,8 +93,10 @@ A module uses only the layers below it, and `tests/module_directions.rs` checks 
 
 | Layer | Modules |
 |---|---|
-| Entrances | `cli`, `server`, `agent` (the hook), and their helper `autostart` |
+| Entrances | `cli`, `server`, `agent` (the hook), and their helpers `autostart` and `skills` |
 | Domain | `domain`: events and the rules of the board, without I/O |
 | Foundation | `foundation`: settings, clock, files, the local HTTP client |
+
+The plugin's skill is only an entry: it runs `agent-lamp skills`, and the instructions are in `src/skills/main.md`.
 
 To add a language, add it to `WORDS` in `web/board.js` and `src/server/pairing.rs`.
