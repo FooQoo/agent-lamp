@@ -13,5 +13,16 @@ home:
     - { title: 離れて読める, details: 画面いっぱいに大きく出ます。 }
     - { title: 止まるまで静か, details: 作業中は暗いままです。 }
     - { title: 設定いらず, details: プラグインを入れるだけです。 }
+  install:
+    title: ターミナルからインストール
+    copy: コピー
+    copied: コピーしました
+    tools:
+      - name: Claude Code
+        commands: [claude plugin marketplace add FooQoo/agent-lamp, claude plugin install agent-lamp@agent-lamp]
+        then: 入れたら、新しいセッションを始めます。
+      - name: Codex
+        commands: [codex plugin marketplace add FooQoo/agent-lamp, codex plugin add agent-lamp@agent-lamp]
+        then: "入れたら、新しいセッションの `/hooks` でhookを信頼します。"
   closing: { text: [置いておくだけ。], glow: 光ったら、見る。 }
 ---

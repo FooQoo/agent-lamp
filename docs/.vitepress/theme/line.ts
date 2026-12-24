@@ -11,6 +11,8 @@ export interface Places {
   board: Box;
   /** The middle of each picture: eye, moon, plug. */
   pictures: Spot[];
+  /** Where the install commands end; the line stays beside them. */
+  installBottom: number;
   /** Where the text under each picture ends. */
   textBottoms: number[];
   tail: Spot;
@@ -57,7 +59,7 @@ function draw({ steps }: { steps: Step[] }, { x, y }: Spot, side: 1 | -1): strin
   }).join('');
 }
 
-export function line({ width, startX, board, pictures: spots, textBottoms, tail }: Places): Line {
+export function line({ width, startX, board, pictures: spots, installBottom, textBottoms, tail }: Places): Line {
   const roomy = board.left - startX > 40;
   const left = roomy ? startX : 12;
   const right = roomy ? Math.min(width - 16, Math.max(board.right + 60, spots[2].x + 180)) : width - 12;
@@ -101,8 +103,8 @@ export function line({ width, startX, board, pictures: spots, textBottoms, tail 
 
   const last = spots[spots.length - 1];
   path += `L${right - 60} ${last.y}Q${right} ${last.y} ${right} ${last.y + 60}`;
-  const rest = tail.y - last.y - 60;
-  path += `L${right} ${last.y + 60 + rest * 0.35}`;
-  path += `C${right} ${last.y + 60 + rest * 0.8} ${tail.x - 10} ${tail.y - rest * 0.45} ${tail.x} ${tail.y}`;
+  const from = Math.min(installBottom, tail.y - 60);
+  const rest = tail.y - from;
+  path += `L${right} ${from}C${right} ${from + rest * 0.75} ${tail.x - 10} ${tail.y - rest * 0.75} ${tail.x} ${tail.y}`;
   return { path, reaches };
 }

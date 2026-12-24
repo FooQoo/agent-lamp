@@ -24,6 +24,15 @@ const size = ref({ width: 0, height: 0 })
 const reached = ref(0)
 const arrived = ref(false)
 
+const copied = ref(-1)
+let forget = 0
+async function copy(tool: number, commands: string[]) {
+  await navigator.clipboard.writeText(commands.join('\n') + '\n')
+  copied.value = tool
+  clearTimeout(forget)
+  forget = window.setTimeout(() => { copied.value = -1 }, 2000)
+}
+
 const speed = { slowest: 500, fastest: 2600 }
 let total = 0
 let light = 0
@@ -54,6 +63,7 @@ function measure() {
     startX: logo ? logo.left - origin.left + logo.width * 0.34 : 40,
     board: box(all('.tablet')[0]),
     pictures: all('.picture').map(box).map((b) => ({ x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 })),
+    installBottom: box(all('.install')[0]).bottom,
     textBottoms: all('.point').map((el) => box(el).bottom),
     tail: { x: firefly.left + 716 * scale, y: firefly.top + 12 * scale },
   })
@@ -152,6 +162,24 @@ watch(lang, () => nextTick(measure))
         <p>{{ point.details }}</p>
       </li>
     </ul>
+
+    <section class="install">
+      <h2>{{ words.install.title }}</h2>
+      <div class="tools">
+        <div v-for="(tool, i) in words.install.tools" :key="tool.name" class="tool">
+          <div class="head">
+            <h3>{{ tool.name }}</h3>
+            <button type="button" :aria-label="`${words.install.copy}: ${tool.name}`" @click="copy(i, tool.commands)">
+              <span aria-live="polite">{{ copied === i ? words.install.copied : words.install.copy }}</span>
+            </button>
+          </div>
+          <pre><code><span v-for="command in tool.commands" :key="command">{{ command + '\n' }}</span></code></pre>
+          <p>
+            <template v-for="(part, k) in tool.then.split('`')" :key="k"><code v-if="k % 2">{{ part }}</code><template v-else>{{ part }}</template></template>
+          </p>
+        </div>
+      </div>
+    </section>
 
     <section class="closing" :class="{ on: arrived }">
       <div>

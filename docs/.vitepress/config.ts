@@ -67,6 +67,8 @@ export default withMermaid(
 
     themeConfig: {
       logo: '/logo.svg',
+      // VitePress shows it on pages without a sidebar: the home page.
+      footer: { copyright: '© 2026 FooQoo' },
       socialLinks: [{ icon: 'github', link: 'https://github.com/fooqoo/agent-lamp' }],
       search: {
         provider: 'local',

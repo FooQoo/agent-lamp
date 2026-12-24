@@ -13,5 +13,16 @@ home:
     - { title: Readable from afar, details: Cards fill the whole screen. }
     - { title: Calm until it matters, details: Dark while your agents work. }
     - { title: Nothing to configure, details: Install the plugin. That is all. }
+  install:
+    title: Install it from your terminal
+    copy: Copy
+    copied: Copied
+    tools:
+      - name: Claude Code
+        commands: [claude plugin marketplace add FooQoo/agent-lamp, claude plugin install agent-lamp@agent-lamp]
+        then: Then start a new session.
+      - name: Codex
+        commands: [codex plugin marketplace add FooQoo/agent-lamp, codex plugin add agent-lamp@agent-lamp]
+        then: "Then start a new session, and trust the hooks with `/hooks`."
   closing: { text: [Leave it on., Look up when it], glow: glows. }
 ---
