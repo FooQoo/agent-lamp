@@ -31,5 +31,11 @@ def tool:
     elif $ev == "StopFailure" then {state: "waiting", detail: ("エラーで停止: " + (.error // "unknown"))}
     elif $ev == "Interrupt" then {state: "done", detail: "中断"}
     elif $ev == "SessionEnd" then {state: "ended", detail: null}
+    # subagents: internal agents (prompt suggestions, /btw) have an empty agent_type and are skipped
+    elif ($ev == "SubagentStart" or $ev == "SubagentStop") and ((.agent_type // "") != "") then
+      {state: null, detail: null,
+       subagent: {id: .agent_id, type: .agent_type, status: (if $ev == "SubagentStart" then "running" else "stopped" end)}}
     else empty end )
-| {source: "claude-code", session: $e.session_id, project: ($e | project), title: (if $title == "" then null else $title end), state, detail, at: (now * 1000 | floor)}
+| {source: "claude-code", session: $e.session_id, project: ($e | project),
+   title: (if $title == "" then null else $title end),
+   state, detail, subagent, agent: ($e.agent_id // null), at: (now * 1000 | floor)}

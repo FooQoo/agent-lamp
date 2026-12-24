@@ -4,7 +4,7 @@
 set -eu
 SETTINGS="${CLAUDE_SETTINGS:-$HOME/.claude/settings.json}"
 CMD="$(cd "$(dirname "$0")/.." && pwd)/adapters/claude-code.sh"
-EVENTS='["UserPromptSubmit","PreToolUse","PostToolUse","PostToolUseFailure","PermissionRequest","PermissionDenied","Notification","Elicitation","Stop","StopFailure","Interrupt","SessionEnd"]'
+EVENTS='["UserPromptSubmit","PreToolUse","PostToolUse","PostToolUseFailure","PermissionRequest","PermissionDenied","Notification","Elicitation","Stop","StopFailure","Interrupt","SessionEnd","SubagentStart","SubagentStop"]'
 TMP=$(mktemp)
 trap 'rm -f "$TMP"' EXIT
 

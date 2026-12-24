@@ -68,6 +68,7 @@ scripts/hooks.sh uninstall   # agent-lamp の hooks だけを外す
 | StopFailure | エラーで停止（黄） |
 | Stop / Interrupt | 完了 / 中断（緑） |
 | SessionEnd | 表示から消す |
+| SubagentStart / SubagentStop | カードに「サブエージェント N 稼働中（種類）」を出す。サブエージェント内のツール操作はメインの状態を変えない（許可待ちだけはメインを黄色にする） |
 
 大きく出すのはチャットの名前。hook に渡る `session_title`（`/rename` などで付けた名前）を優先し、なければ会話記録（transcript）の末尾 8MB にある `custom-title` / `ai-title` の記録から取る。取れなければフォルダ名を出す。会話記録の形式は公開仕様ではないので、Claude Code の更新で取れなくなったらフォルダ名に戻る。
 
@@ -82,6 +83,11 @@ POST http://127.0.0.1:47615/v1/events
 Content-Type: application/json
 
 {"source": "codex", "session": "<id>", "project": "<フォルダ名>", "title": "<チャットの名前（省略可）>", "state": "working|waiting|done|ended", "detail": "短い説明", "at": 1798000000000}
+```
+
+サブエージェントは `{"source": ..., "session": ..., "subagent": {"id": "<id>", "type": "Explore", "status": "running|stopped"}}` で開始・終了を送る。サブエージェントの中で起きたイベントには `"agent": "<id>"` を付ける。
+
+```text
 ```
 
 `at` はミリ秒。古い `at` のイベントは無視するので、非同期に届いても順序が崩れない。エージェントごとの変換は `adapters/` に置く。

@@ -19,6 +19,16 @@ function elapsed(since) {
   return `${h}時間${m % 60}分`;
 }
 
+// "サブエージェント 3 稼働中（Explore×2・Plan）"
+function subsLine(s) {
+  const list = s.subagents || [];
+  if (!list.length) return '';
+  const counts = {};
+  for (const a of list) counts[a.type] = (counts[a.type] || 0) + 1;
+  const kinds = Object.entries(counts).map(([t, n]) => (n > 1 ? `${t}×${n}` : t)).join('・');
+  return `<div class="subs">サブエージェント ${list.length} 稼働中（${esc(kinds)}）</div>`;
+}
+
 function card(s) {
   const src = SOURCE[s.source] || s.source;
   // big text: the chat's name when known, otherwise the folder; the folder goes in the small line
@@ -31,6 +41,7 @@ function card(s) {
     ${head}
     <div class="project">${esc(name)}</div>
     <div class="row"><div class="detail">${s.state === 'working' && s.title ? `${esc(s.project)} · ` : ''}${esc(s.detail && s.detail !== LABEL[s.state] ? s.detail : '')}</div><div class="elapsed">${time}</div></div>
+    ${subsLine(s)}
   </div>`;
 }
 

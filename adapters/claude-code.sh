@@ -14,7 +14,7 @@ ev=$(printf '%s' "$input" | "$JQ" -r '.hook_event_name // empty' 2>/dev/null) ||
 # tool events; the server keeps the last known title.
 title=""
 case "$ev" in
-  PreToolUse|PostToolUse|PostToolUseFailure) ;;
+  PreToolUse|PostToolUse|PostToolUseFailure|SubagentStart|SubagentStop) ;;
   *)
     title=$(printf '%s' "$input" | "$JQ" -r '.session_title // empty' 2>/dev/null)
     tp=$(printf '%s' "$input" | "$JQ" -r '.transcript_path // empty' 2>/dev/null)

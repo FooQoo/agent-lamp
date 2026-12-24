@@ -25,29 +25,66 @@ const clients = new Set();
 
 const str = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 
+const SUB_IDLE_MS = 30 * 60_000; // drop a subagent that went quiet (lost SubagentStop)
+
+function setState(cur, state, detail, at) {
+  if (cur.state !== state) Object.assign(cur, { state, detail, since: at, waitAgent: null });
+  else cur.detail = detail ?? cur.detail; // same state: keep "since" and the previous detail
+  cur.lastAt = at;
+}
+
 function applyEvent(raw) {
   const source = str(raw.source, 40);
   const session = str(raw.session, 120);
   const state = STATES.has(raw.state) ? raw.state : null;
-  if (!source || !session || !state) return false;
+  const sub = raw.subagent && typeof raw.subagent === 'object'
+    ? { id: str(raw.subagent.id, 120), type: str(raw.subagent.type, 60), status: raw.subagent.status }
+    : null;
+  if (!source || !session || (!state && !sub?.id)) return false;
   const at = Number.isFinite(raw.at) ? raw.at : Date.now();
   const key = `${source}:${session}`;
-  const cur = sessions.get(key);
-  if (cur && at < cur.lastAt) return true; // out-of-order (async hooks): ignore older event
+  let cur = sessions.get(key);
   if (state === 'ended') {
-    sessions.delete(key);
+    if (!cur || at >= cur.lastAt) sessions.delete(key);
     return true;
   }
-  const detail = str(raw.detail, 80);
   const project = str(raw.project, 80) || cur?.project || 'unknown';
   // the chat's name; adapters may send it only now and then, so keep the last known one
   const title = str(raw.title, 100) || cur?.title || null;
-  if (!cur || cur.state !== state) {
-    sessions.set(key, { source, session, project, title, state, detail, since: at, lastAt: at });
-  } else {
-    // same state: keep "since"; keep the previous detail when the new one is empty
-    Object.assign(cur, { project, title, detail: detail ?? cur.detail, lastAt: at });
+  const detail = str(raw.detail, 80);
+  if (!cur) {
+    cur = { source, session, project, title, state: state || 'working', detail, since: at, lastAt: at,
+            subagents: [], subStops: {}, waitAgent: null };
+    sessions.set(key, cur);
   }
+  Object.assign(cur, { project, title });
+
+  // subagent started / stopped (hooks are async: a stop may arrive before its start)
+  if (sub?.id && (sub.status === 'running' || sub.status === 'stopped')) {
+    cur.subagents = cur.subagents.filter((a) => a.id !== sub.id);
+    if (sub.status === 'stopped') cur.subStops[sub.id] = at;
+    else if (!(cur.subStops[sub.id] > at)) cur.subagents.push({ id: sub.id, type: sub.type || 'agent', since: at, lastAt: at });
+    return true;
+  }
+  if (!state) return false;
+
+  // an event from inside a running subagent: count it as subagent activity and leave the
+  // main chat's state alone, except for permission prompts the user has to answer
+  const agent = str(raw.agent, 120);
+  const fromSub = agent && cur.subagents.find((a) => a.id === agent);
+  if (fromSub) {
+    fromSub.lastAt = at;
+    if (state === 'waiting') {
+      setState(cur, 'waiting', `${fromSub.type}: ${detail ?? '確認待ち'}`, at);
+      cur.waitAgent = agent;
+    } else if (state === 'working' && cur.state === 'waiting' && cur.waitAgent === agent) {
+      setState(cur, 'working', fromSub.type, at);
+    }
+    return true;
+  }
+
+  if (at < cur.lastAt) return true; // out-of-order (async hooks): ignore older event
+  setState(cur, state, detail, at);
   return true;
 }
 
@@ -55,7 +92,12 @@ function prune() {
   const now = Date.now();
   let changed = false;
   for (const [k, s] of sessions) {
-    if (now - s.lastAt > TTL_MS) {
+    const before = s.subagents.length;
+    s.subagents = s.subagents.filter((a) => now - a.lastAt <= SUB_IDLE_MS);
+    for (const id of Object.keys(s.subStops)) if (now - s.subStops[id] > SUB_IDLE_MS) delete s.subStops[id];
+    if (s.subagents.length !== before) changed = true;
+    const last = Math.max(s.lastAt, ...s.subagents.map((a) => a.lastAt));
+    if (now - last > TTL_MS) {
       sessions.delete(k);
       changed = true;
     }
@@ -64,7 +106,11 @@ function prune() {
 }
 
 function snapshot() {
-  return JSON.stringify({ now: Date.now(), sessions: [...sessions.values()] });
+  const list = [...sessions.values()].map(({ subStops, waitAgent, ...s }) => ({
+    ...s,
+    subagents: s.subagents.map(({ type, since }) => ({ type, since })), // ids stay on the server
+  }));
+  return JSON.stringify({ now: Date.now(), sessions: list });
 }
 
 function broadcast() {

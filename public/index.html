@@ -39,6 +39,11 @@
   .row { display: flex; align-items: baseline; justify-content: space-between; gap: 2vw; }
   .elapsed { font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .sid { opacity: .7; }
+  .subs { font-weight: 700; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #hero .subs { font-size: 4vh; margin-top: 1vh; }
+  #others .subs { font-size: 2.4vh; }
+  #working .subs { font-size: 2vh; }
+  body.idle #working .subs { font-size: 3vh; }
 
   /* hero: the most important stopped chat */
   #hero { flex: 1 1 auto; min-height: 0; }
