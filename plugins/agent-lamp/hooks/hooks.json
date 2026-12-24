@@ -5,8 +5,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/session-start",
-            "args": [],
+            "command": "sh",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/session-start"
+            ],
             "async": true,
             "timeout": 180
           }
@@ -18,8 +20,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
+            "command": "sh",
             "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
               "hook",
               "--agent",
               "claude"
@@ -35,8 +38,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
+            "command": "sh",
             "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
               "hook",
               "--agent",
               "claude"
@@ -52,8 +56,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
+            "command": "sh",
             "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
               "hook",
               "--agent",
               "claude"
@@ -69,8 +74,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
+            "command": "sh",
             "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
               "hook",
               "--agent",
               "claude"
@@ -86,8 +92,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
+            "command": "sh",
             "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
               "hook",
               "--agent",
               "claude"
@@ -103,8 +110,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
+            "command": "sh",
             "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
               "hook",
               "--agent",
               "claude"
@@ -120,8 +128,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
+            "command": "sh",
             "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
               "hook",
               "--agent",
               "claude"
@@ -137,8 +146,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
+            "command": "sh",
             "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
               "hook",
               "--agent",
               "claude"
@@ -154,8 +164,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
+            "command": "sh",
             "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
               "hook",
               "--agent",
               "claude"
@@ -171,8 +182,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
+            "command": "sh",
             "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
               "hook",
               "--agent",
               "claude"
@@ -188,8 +200,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
+            "command": "sh",
             "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
               "hook",
               "--agent",
               "claude"
@@ -205,8 +218,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
+            "command": "sh",
             "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
               "hook",
               "--agent",
               "claude"
@@ -222,8 +236,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
+            "command": "sh",
             "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
               "hook",
               "--agent",
               "claude"
@@ -239,8 +254,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
+            "command": "sh",
             "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp",
               "hook",
               "--agent",
               "claude"
