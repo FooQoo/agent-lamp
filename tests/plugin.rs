@@ -1,5 +1,5 @@
 //! The files that ship in the plugin: the scripts that fetch and run the program,
-//! and the manifests of each tool.
+//! and the manifests.
 #![cfg(unix)]
 
 use std::io::Write;
@@ -184,8 +184,8 @@ mod fetching {
     #[test]
     fn a_new_session_fetches_then_reports_itself() {
         let plugin = Plugin::new("session");
-        let output = plugin.run("session-start", &["codex"], "{\"payload\":1}");
-        assert_eq!(out(&output), "ran hook --agent codex\n");
+        let output = plugin.run("session-start", &[], "{\"payload\":1}");
+        assert_eq!(out(&output), "ran hook --agent claude\n");
         let got = std::fs::read_to_string(plugin.home().join("got")).unwrap();
         assert_eq!(got, "{\"payload\":1}");
     }
@@ -200,21 +200,6 @@ mod fetching {
         sh("touch -t 200001010000 home/fetch.log", &plugin.dir);
         assert!(plugin.run("session-start", &[], "{}").status.success());
         assert!(plugin.installed());
-    }
-
-    #[test]
-    fn antigravity_gets_json_back_whatever_happens() {
-        let plugin = Plugin::new("agy");
-        let event = "{\"hookEventName\":\"Stop\"}";
-        // Without the program, and then with one that prints.
-        assert_eq!(out(&plugin.run("agy-hook", &[], event)), "{}\n");
-        assert!(!plugin.installed());
-        plugin.run("agent-lamp", &["open"], "");
-        assert_eq!(out(&plugin.run("agy-hook", &[], event)), "{}\n");
-        assert_eq!(
-            std::fs::read_to_string(plugin.home().join("got")).unwrap(),
-            event
-        );
     }
 }
 
@@ -231,12 +216,10 @@ fn a_hook_without_the_program_is_silent_and_succeeds() {
 }
 
 #[test]
-fn every_manifest_is_at_the_version_of_the_program() {
+fn the_manifest_is_at_the_version_of_the_program() {
     let version = env!("CARGO_PKG_VERSION");
-    for tool in ["claude", "codex", "antigravity"] {
-        let path = format!("plugins/agent-lamp/.{tool}-plugin/plugin.json");
-        assert_eq!(json(&path)["version"], version, "{path}");
-    }
+    let path = "plugins/agent-lamp/.claude-plugin/plugin.json";
+    assert_eq!(json(path)["version"], version);
     let conf =
         std::fs::read_to_string(repository().join("plugins/agent-lamp/release.conf")).unwrap();
     assert!(
@@ -268,21 +251,14 @@ fn commands(value: &Value, found: &mut Vec<(String, bool)>) {
 
 #[test]
 fn every_hook_runs_a_script_that_exists() {
-    for path in ["hooks/hooks.json", "hooks/codex.json", "hooks.json"] {
-        let mut found = Vec::new();
-        commands(&json(&format!("plugins/agent-lamp/{path}")), &mut found);
-        assert!(found.len() >= 5, "{path}");
-        for (command, _) in found {
-            let script = command.split("/scripts/").nth(1).expect(&command);
-            let script = script.split(['"', ' ']).next().unwrap();
-            assert!(
-                repository()
-                    .join("plugins/agent-lamp/scripts")
-                    .join(script)
-                    .exists(),
-                "{command}"
-            );
-        }
+    let mut found = Vec::new();
+    commands(&json("plugins/agent-lamp/hooks/hooks.json"), &mut found);
+    assert!(found.len() >= 5);
+    for (command, _) in found {
+        let script = command.split("/scripts/").nth(1).expect(&command);
+        let script = script.split(' ').next().unwrap();
+        let scripts = repository().join("plugins/agent-lamp/scripts");
+        assert!(scripts.join(script).exists(), "{command}");
     }
 }
 

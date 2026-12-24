@@ -267,29 +267,9 @@ fn an_unused_server_stops_by_itself() {
 }
 
 #[test]
-fn an_antigravity_chat_works_asks_and_finishes() {
-    let lamp = Lamp::new();
-    let hook = |name: &str, tool: &str| {
-        let payload = json!({ "hookEventName": name, "conversationId": "c",
-                              "workspacePaths": ["/x/shop"], "toolCall": { "name": tool } });
-        let mut command = lamp.command(&["hook", "--agent", "agy"]);
-        let mut child = command.stdin(Stdio::piped()).spawn().unwrap();
-        let mut stdin = child.stdin.take().unwrap();
-        stdin.write_all(payload.to_string().as_bytes()).unwrap();
-        drop(stdin);
-        silent(child.wait_with_output().unwrap());
-        lamp.cards()[0]["state"].as_str().unwrap().to_owned()
-    };
-    assert_eq!(hook("PreToolUse", "run_command"), "working");
-    assert_eq!(hook("PreToolUse", "ask_question"), "waiting");
-    assert_eq!(hook("PostToolUse", "ask_question"), "working");
-    assert_eq!(hook("Stop", ""), "done");
-}
-
-#[test]
 fn broken_input_never_reaches_the_agent() {
     let lamp = Lamp::new();
-    for agent in ["claude", "codex", "agy", "unknown"] {
+    for agent in ["claude", "unknown"] {
         for input in ["", "not json", "[]", "{\"hook_event_name\":5}"] {
             let mut child = lamp
                 .command(&["hook", "--agent", agent])

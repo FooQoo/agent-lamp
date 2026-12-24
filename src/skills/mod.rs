@@ -4,7 +4,7 @@
 const MAIN: &str = include_str!("main.md");
 
 /// `launcher` is the plugin's script that ran this program, if one did. Running
-/// it again keeps the commands the same across updates and tools.
+/// it again keeps the commands the same across updates.
 pub fn render(launcher: Option<&str>) -> String {
     let command = match launcher {
         Some(path) => format!("sh \"{path}\""),

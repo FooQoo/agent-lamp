@@ -1,54 +1,25 @@
-//! The hook payloads of Claude Code. Codex sends the same events with the same
-//! fields; [`Tool`] holds what differs. Only metadata leaves this module: no prompt,
+//! Claude Code's hook payloads. Only metadata leaves this module: no prompt,
 //! message, command, or other tool input.
 
 use serde_json::Value;
 
 use super::{Report, field, folder, mcp_or_tool, title};
-
-/// A tool whose hooks send these payloads.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) enum Tool {
-    Claude,
-    Codex,
-}
-
-impl Tool {
-    fn source(self) -> &'static str {
-        match self {
-            Tool::Claude => "claude-code",
-            Tool::Codex => "codex",
-        }
-    }
-
-    /// The chat's name, when the payload does not carry it.
-    fn title(self, payload: &Value) -> Option<String> {
-        match self {
-            Tool::Claude => title::from_transcript(field(payload, "transcript_path")?),
-            Tool::Codex => title::from_codex_index(field(payload, "session_id")?),
-        }
-    }
-}
 use crate::domain::{Event, Reason, State, Subagent, SubagentStatus};
 
-pub(super) fn report(tool: Tool, payload: &Value, at: u64) -> Report {
+pub(super) fn report(payload: &Value, at: u64) -> Report {
     let name = field(payload, "hook_event_name").unwrap_or_default();
     Report {
-        event: event(tool, payload, at),
-        // The tools wait for Interrupt hooks and give SessionEnd little time.
+        event: event(payload, at),
+        // Claude Code waits for Interrupt hooks and gives SessionEnd little time.
         may_start: !matches!(name, "Interrupt" | "SessionEnd"),
         settings_are_current: name == "SessionStart",
     }
 }
 
-fn event(tool: Tool, payload: &Value, at: u64) -> Option<Event> {
-    // Codex replays a recorded call for review: nothing runs and no end follows.
-    if payload.get("review_only").and_then(Value::as_bool) == Some(true) {
-        return None;
-    }
+fn event(payload: &Value, at: u64) -> Option<Event> {
     let name = field(payload, "hook_event_name")?;
     let mut event = Event {
-        source: tool.source().into(),
+        source: "claude-code".into(),
         session: field(payload, "session_id")?.into(),
         project: Some(folder(field(payload, "cwd").unwrap_or_default())),
         agent: field(payload, "agent_id").map(Into::into),
@@ -80,7 +51,7 @@ fn event(tool: Tool, payload: &Value, at: u64) -> Option<Event> {
     if !matches!(name, "PreToolUse" | "PostToolUse" | "PostToolUseFailure") {
         event.title = field(payload, "session_title")
             .map(Into::into)
-            .or_else(|| tool.title(payload));
+            .or_else(|| title::from_transcript(field(payload, "transcript_path")?));
     }
     Some(event)
 }
@@ -94,7 +65,7 @@ fn state(name: &str, payload: &Value) -> Option<(State, Option<Reason>)> {
             working(Reason::Thinking)
         }
         "PreToolUse" | "PermissionRequest" => match tool {
-            Some("AskUserQuestion" | "request_user_input") => waiting(Reason::Question),
+            Some("AskUserQuestion") => waiting(Reason::Question),
             Some("ExitPlanMode") => waiting(Reason::PlanApproval),
             _ if name == "PreToolUse" => working(Reason::Tool),
             _ => waiting(Reason::Permission),
@@ -138,7 +109,6 @@ mod tests {
     fn names_what_the_chat_waits_for() {
         let request = |tool: &str| {
             let e = event(
-                Tool::Claude,
                 &payload("PermissionRequest", json!({ "tool_name": tool })),
                 1,
             )
@@ -176,7 +146,7 @@ mod tests {
             "SubagentStart",
             "SubagentStop",
         ] {
-            let e = event(Tool::Claude, &payload(name, secret.clone()), 1).expect(name);
+            let e = event(&payload(name, secret.clone()), 1).expect(name);
             let sent = serde_json::to_string(&e).unwrap();
             assert!(!sent.contains("SECRET"), "{name}: {sent}");
             assert_eq!(e.project.as_deref(), Some("app"));
@@ -184,26 +154,16 @@ mod tests {
     }
 
     #[test]
-    fn codex_cards_are_told_apart() {
-        let p = payload("PreToolUse", json!({ "tool_name": "request_user_input" }));
-        let e = event(Tool::Codex, &p, 1).unwrap();
-        assert_eq!(e.source, "codex");
-        assert_eq!(e.reason, Some(Reason::Question));
-        let replay = json!({ "tool_name": "Bash", "review_only": true });
-        assert!(event(Tool::Codex, &payload("PreToolUse", replay), 1).is_none());
-    }
-
-    #[test]
     fn ignores_idle_notices_and_internal_agents() {
         let idle = json!({ "notification_type": "idle_prompt" });
-        assert!(event(Tool::Claude, &payload("Notification", idle), 1).is_none());
+        assert!(event(&payload("Notification", idle), 1).is_none());
         let internal = json!({ "agent_id": "a", "agent_type": "" });
-        assert!(event(Tool::Claude, &payload("SubagentStart", internal), 1).is_none());
+        assert!(event(&payload("SubagentStart", internal), 1).is_none());
     }
 
     #[test]
     fn events_the_agent_waits_for_never_start_the_server() {
-        let may = |name: &str| report(Tool::Claude, &payload(name, json!({})), 1).may_start;
+        let may = |name: &str| report(&payload(name, json!({})), 1).may_start;
         assert!(!may("Interrupt") && !may("SessionEnd"));
         assert!(may("SessionStart") && may("Stop"));
     }
@@ -268,7 +228,7 @@ mod tests {
             ("Interrupt", json!({}), (Done, Some(Interrupted), None)),
             ("SessionEnd", json!({}), (Ended, None, None)),
         ] {
-            let e = event(super::Tool::Claude, &payload(name, extra), 7).expect(name);
+            let e = event(&payload(name, extra), 7).expect(name);
             let got = (e.state.unwrap(), e.reason, e.detail.as_deref());
             assert_eq!(got, expected, "{name}");
             assert_eq!(e.at, Some(7));
@@ -277,33 +237,30 @@ mod tests {
 
     #[test]
     fn events_without_a_card_or_a_session_are_dropped() {
-        assert!(event(Tool::Claude, &payload("SessionStart", json!({})), 1).is_none());
-        assert!(event(Tool::Claude, &payload("PreCompact", json!({})), 1).is_none());
-        assert!(event(Tool::Claude, &json!({ "hook_event_name": "Stop" }), 1).is_none());
-        assert!(event(Tool::Claude, &json!([]), 1).is_none());
+        assert!(event(&payload("SessionStart", json!({})), 1).is_none());
+        assert!(event(&payload("PreCompact", json!({})), 1).is_none());
+        assert!(event(&json!({ "hook_event_name": "Stop" }), 1).is_none());
+        assert!(event(&json!([]), 1).is_none());
     }
 
     #[test]
     fn subagents_start_stop_and_mark_their_events() {
         let who = json!({ "agent_id": "a", "agent_type": "Plan", "tool_name": "Grep" });
-        let start = event(Tool::Claude, &payload("SubagentStart", who.clone()), 1).unwrap();
+        let start = event(&payload("SubagentStart", who.clone()), 1).unwrap();
         let running = start.subagent.unwrap();
         assert_eq!((running.id.as_str(), running.kind.as_str()), ("a", "Plan"));
         assert_eq!(running.status, SubagentStatus::Running);
-        let stop = event(Tool::Claude, &payload("SubagentStop", who.clone()), 1).unwrap();
+        let stop = event(&payload("SubagentStop", who.clone()), 1).unwrap();
         assert_eq!(stop.subagent.unwrap().status, SubagentStatus::Stopped);
-        let inside = event(Tool::Claude, &payload("PreToolUse", who), 1).unwrap();
+        let inside = event(&payload("PreToolUse", who), 1).unwrap();
         assert_eq!(inside.agent.as_deref(), Some("a"));
     }
 
     #[test]
     fn a_name_the_user_chose_comes_with_the_payload() {
         let named = payload("Stop", json!({ "session_title": "Mine" }));
-        assert_eq!(
-            event(Tool::Claude, &named, 1).unwrap().title.as_deref(),
-            Some("Mine")
-        );
+        assert_eq!(event(&named, 1).unwrap().title.as_deref(), Some("Mine"));
         let frequent = payload("PreToolUse", json!({ "session_title": "Mine" }));
-        assert_eq!(event(Tool::Claude, &frequent, 1).unwrap().title, None);
+        assert_eq!(event(&frequent, 1).unwrap().title, None);
     }
 }

@@ -20,7 +20,7 @@ pub(super) fn run(settings: &Settings, clear: bool) -> ExitCode {
                 reason: &str,
                 detail: &str,
                 minutes: u64| {
-        json!({ "source": if id == "3" { "codex" } else { "claude-code" }, "session": format!("demo-{id}"), "project": project, "title": title,
+        json!({ "source": "claude-code", "session": format!("demo-{id}"), "project": project, "title": title,
                 "state": if clear { "ended" } else { state }, "reason": Some(reason).filter(|r| !r.is_empty()), "detail": detail,
                 "at": if clear { now } else { now - minutes * 60_000 } })
     };

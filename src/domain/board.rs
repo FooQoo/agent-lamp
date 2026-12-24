@@ -649,7 +649,7 @@ mod tests {
     #[test]
     fn the_same_session_id_in_two_tools_makes_two_cards() {
         let other = Event {
-            source: "codex".into(),
+            source: "my-agent".into(),
             ..event(State::Working, "", 1)
         };
         let b = board(&[event(State::Working, "", 1), other]);

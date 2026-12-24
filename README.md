@@ -2,7 +2,7 @@
 
 # Agent Lamp
 
-A board you can read from across the room. It shows which Claude Code, Codex, and Antigravity sessions are working, which wait for you, and which are done. Leave it open on a second screen, an iPad, or a phone.
+A board you can read from across the room. It shows which Claude Code sessions are working, which wait for you, and which are done. Leave it open on a second screen, an iPad, or a phone.
 
 [日本語](README.ja.md)
 
@@ -18,7 +18,7 @@ The board uses the language of the device that shows it: English or Japanese.
 
 ## Install
 
-Agent Lamp is a plugin for Claude Code, Codex, and Antigravity (`agy`) on macOS (Apple silicon and Intel). It is not released yet; see [Development](#development) to run it from this repository.
+Agent Lamp is a Claude Code plugin for macOS (Apple silicon and Intel). It is not released yet; see [Development](#development) to run it from this repository.
 
 You do not edit any settings by hand. At the first session, the plugin downloads the program for your Mac in the background and checks it against the checksum in the plugin. The board starts by itself when a session does something, and stops after 30 minutes with no cards and no open page.
 
@@ -28,17 +28,13 @@ You do not edit any settings by hand. At the first session, the plugin downloads
 | `/agent-lamp:board qr` | Shows a QR code to open the board on an iPad or phone |
 | `/agent-lamp:board stop` | Stops the board until you open it again |
 
-You can also ask in words, such as “open Agent Lamp”; in Codex, that is the way. Codex runs a plugin's hooks only after you trust them: run `/hooks` once after you install or update the plugin.
-
-All tools share one board, and each card says which tool it belongs to. Install the plugin in any of them.
-
-In Antigravity, cards show working, questions, and done. Its hooks do not tell when it waits for your approval or when you cancel a turn, so such a chat stays on the board as working. Subagents are not shown.
+You can also ask in words, such as “open Agent Lamp”.
 
 After you install or change the plugin, start a new session or run `/reload-plugins` in the open ones.
 
 ## Show it on an iPad or phone
 
-1. In Claude Code, run `/plugin configure agent-lamp@agent-lamp`, turn on **Show on home network**, and start a new session. If you use only Codex, run `echo 1 > ~/.config/agent-lamp/lan` and restart the board.
+1. Run `/plugin configure agent-lamp@agent-lamp`, turn on **Show on home network**, and start a new session.
 2. Run `/agent-lamp:board qr` and scan the code. The device has to be on the same Wi-Fi.
 3. In Safari, choose **Share** → **Add to Home Screen** to open it full screen, and set **Auto-Lock** to **Never**.
 
@@ -48,7 +44,7 @@ On this Mac, the board can also be installed as an app from the browser's addres
 
 ## Uninstall
 
-Stop the board and remove the plugin. The program, the private link's token, and the logs stay in `~/.config/agent-lamp`, because all tools share them; delete that folder to remove everything.
+Stop the board and remove the plugin. The program, the private link's token, and the logs stay in `~/.config/agent-lamp`; delete that folder to remove everything.
 
 ## Privacy
 

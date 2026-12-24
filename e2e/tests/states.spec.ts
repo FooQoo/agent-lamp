@@ -30,18 +30,16 @@ test('a chat works, waits, goes on, finishes, and leaves while the page is open'
   await expect(page.getByText('No sessions')).toBeVisible();
 });
 
-test('chats of three tools share the board, each with its mark', async ({ page, lamp }) => {
+test('another program can put its cards beside those of Claude Code', async ({ page, lamp }) => {
   await page.goto(lamp.url);
   lamp.hook('PermissionRequest', 'Pay', { tool_name: 'Bash' });
-  lamp.hook('PermissionRequest', 'Search', { tool_name: 'apply_patch' }, { agent: 'codex' });
-  lamp.agyHook('PreToolUse', 'Notes', { workspacePaths: ['/x/work-notes'], toolCall: { name: 'ask_question' } });
-  await expect(cards(page)).toHaveCount(3);
+  await expect(card(page, 'Pay')).toBeVisible();
+  await expect(page.locator('.source')).toHaveCount(0);
+  const event = { source: 'my-agent', session: '42', project: 'shop', title: 'Search', state: 'waiting', reason: 'question' };
+  expect((await page.request.post(`${lamp.url}v1/events`, { data: event })).status()).toBe(204);
+  await expect(card(page, 'Search')).toContainText('Has a question');
+  await expect(card(page, 'Search').locator('.source')).toHaveText('my-agent');
   await expect(card(page, 'Pay').locator('.source')).toHaveText('Claude');
-  await expect(card(page, 'Search').locator('.source')).toHaveText('Codex');
-  // Antigravity names its chats in a file that this board's home does not have: the folder shows.
-  const agy = card(page, 'work-notes');
-  await expect(agy.locator('.source')).toHaveText('Agy');
-  await expect(agy).toContainText('Has a question');
 });
 
 test('subagents are counted, and one that asks turns the card yellow until it is answered', async ({ page, lamp }) => {

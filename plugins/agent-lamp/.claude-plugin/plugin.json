@@ -1,7 +1,7 @@
 {
   "name": "agent-lamp",
   "version": "0.8.0",
-  "description": "A glanceable board that shows which coding agent sessions are working, waiting for you, or done.",
+  "description": "A glanceable board that shows which Claude Code sessions are working, waiting for you, or done.",
   "author": { "name": "FooQoo" },
   "license": "MIT",
   "userConfig": {

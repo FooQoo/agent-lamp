@@ -88,7 +88,7 @@ test('times are short and never negative', () => {
 test('a waiting card says who waits, for what, for how long, and the total', () => {
   const b = open();
   b.show([session('waiting', 2, { title: 'Pay', reason: 'permission', detail: 'Bash', agent: 'Plan', startedAt: Date.now() - 26 * MINUTE })]);
-  assert.equal(text(b.html()), '× Waiting for you · shop Claude Pay Plan: Allow Bash? 2m ago Total 26m');
+  assert.equal(text(b.html()), '× Waiting for you · shop Pay Plan: Allow Bash? 2m ago Total 26m');
 });
 
 test('a finished card keeps its total, or leaves it out when the start was not seen', () => {
@@ -103,14 +103,23 @@ test('a finished card keeps its total, or leaves it out when the start was not s
 test('a working card shows its tool and running subagents by kind', () => {
   const b = open();
   const subagents = ['Explore', 'Plan', 'Explore'].map((type) => ({ type, since: 0 }));
-  b.show([session('working', 4, { source: 'antigravity', reason: 'tool', detail: 'Edit', subagents })]);
-  assert.match(text(b.html()), /Agy shop · Edit Total 4m 3 subagents running \(Explore×2, Plan\)$/);
+  b.show([session('working', 4, { reason: 'tool', detail: 'Edit', subagents })]);
+  assert.match(text(b.html()), /shop · Edit Total 4m 3 subagents running \(Explore×2, Plan\)$/);
 });
 
 test('a session without a name shows its folder', () => {
   const b = open();
   b.show([session('done', 1, { title: null, session: 'abcdef' })]);
-  assert.match(text(b.html()), /Done · abcd Claude shop/);
+  assert.match(text(b.html()), /Done · abcd shop/);
+});
+
+test('cards say which tool they belong to only when there are several', () => {
+  const b = open();
+  b.show([session('done', 1), session('done', 2)]);
+  assert.doesNotMatch(b.html(), /class="source"/);
+  b.show([session('done', 1), session('done', 2, { source: 'my-agent' })]);
+  assert.match(text(b.html()), /shop Claude Chat/);
+  assert.match(text(b.html()), /shop my-agent Chat/);
 });
 
 test('names and details cannot add markup', () => {

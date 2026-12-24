@@ -1,7 +1,6 @@
 //! The hook: reads what an agent reports on stdin and sends it to the board.
 //! It never prints, never fails, and never holds the agent up for long.
 
-mod agy;
 mod payload;
 mod title;
 
@@ -36,9 +35,7 @@ pub fn run(agent: &str) {
         return;
     };
     let report = match agent {
-        "claude" => payload::report(payload::Tool::Claude, &payload, at),
-        "codex" => payload::report(payload::Tool::Codex, &payload, at),
-        "agy" => agy::report(&payload, at),
+        "claude" => payload::report(&payload, at),
         _ => return,
     };
     send(&Settings::load(), &report);

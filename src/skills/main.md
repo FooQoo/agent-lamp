@@ -1,6 +1,6 @@
 # Agent Lamp
 
-Agent Lamp is a board that shows which coding agent chats are working, waiting for the user, or done. Do the one thing the user asked for; when they named nothing, open the board. Run its command once:
+Agent Lamp is a board that shows which Claude Code chats are working, waiting for the user, or done. Do the one thing the user asked for; when they named nothing, open the board. Run its command once:
 
 | The user wants | Command |
 |---|---|

@@ -4,10 +4,8 @@ set -eu
 cd "$(dirname "$0")/.."
 conf=plugins/agent-lamp/release.conf
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
-for manifest in plugins/agent-lamp/.claude-plugin/plugin.json plugins/agent-lamp/.codex-plugin/plugin.json plugins/agent-lamp/.antigravity-plugin/plugin.json; do
-  grep -q "\"version\": \"$version\"" "$manifest" ||
-    { echo "$manifest is not at version $version" >&2; exit 1; }
-done
+grep -q "\"version\": \"$version\"" plugins/agent-lamp/.claude-plugin/plugin.json ||
+  { echo "plugin.json is not at version $version" >&2; exit 1; }
 export MACOSX_DEPLOYMENT_TARGET=11.0
 rm -rf release-out && mkdir release-out
 sed -i '' "s/^version=.*/version=$version/" "$conf"

@@ -53,7 +53,7 @@ const WORDS = {
     disconnected: 'サーバーに接続できません（再接続を試みています）',
   },
 };
-const SOURCE = { 'claude-code': 'Claude', codex: 'Codex', antigravity: 'Agy' };
+const SOURCE = { 'claude-code': 'Claude' };
 let data = { sessions: [] };
 let offset = 0; // server clock - local clock
 const params = new URLSearchParams(location.search);
@@ -88,7 +88,9 @@ function subagentsText(s) {
   return words.subagents(s.subagents.length, kinds.join(words.separator));
 }
 
-const badge = (source) => `<span class="source">${esc(source)}</span>`;
+// Which tool a card belongs to, once there is more than one on the board.
+let mixed = false;
+const badge = (source) => (!mixed ? '' : `<span class="source">${esc(source)}</span>`);
 
 function whyText(s) {
   const why = Object.hasOwn(words.reason, s.reason ?? '') ? words.reason[s.reason](s.detail) : s.detail;
@@ -197,6 +199,7 @@ function card(s) {
 function render() {
   if (held || released.length) return;
   const all = data.sessions.filter((s) => !isClosed(s));
+  mixed = new Set(all.map((s) => s.source)).size > 1;
   const hiddenCount = data.sessions.length - all.length;
   $('hidden').hidden = hiddenCount === 0;
   $('hidden').firstElementChild.textContent = words.hidden(hiddenCount);
