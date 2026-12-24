@@ -6,6 +6,8 @@ A board you can read from across the room. It shows which Claude Code and Codex 
 
 [日本語](README.ja.md)
 
+<img src="docs/images/en/mixed-device.png" alt="The board on an iPad: a large yellow card that waits, a green one that is done, and dark blue ones at work" width="720">
+
 - **Yellow**: waiting for you, to allow a tool or to reply.
 - **Green**: done.
 - **Dark blue**: working, with the current tool and the subagents that are running.
@@ -80,6 +82,8 @@ pnpm --dir e2e install && pnpm --dir e2e test     # hooks to screen, in Chromium
 cargo clippy --all-targets -- -D warnings
 claude plugin validate plugins/agent-lamp
 ```
+
+`pnpm --dir e2e capture` takes the pictures in `docs/images/` again, from the invented chats in `e2e/capture/scenes.ts`.
 
 In `e2e/`, every test starts its own board and feeds it through the real hook command, so tests run side by side and never touch the board you use. Do not wait for fixed times there: wait for what the page shows, and move its clock with `page.clock`.
 

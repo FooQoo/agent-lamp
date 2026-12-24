@@ -6,6 +6,8 @@
 
 [English](README.md)
 
+<img src="docs/images/ja/mixed-device.png" alt="iPadに出したボード。待っている大きな黄色のカード、完了した緑、作業中の暗い青" width="720">
+
 - **黄**: あなたを待っています。ツールの許可か、返事が必要です。
 - **緑**: 完了しました。
 - **暗い青**: 作業中です。使っているツールと、動いているサブエージェントが出ます。
@@ -73,5 +75,7 @@ cargo build
 AGENT_LAMP_BIN="$PWD/target/debug/agent-lamp" AGENT_LAMP_HOME=/tmp/agent-lamp AGENT_LAMP_PORT=48615 \
   claude --plugin-dir plugins/agent-lamp
 ```
+
+`docs/images/` の画像は、`pnpm --dir e2e capture` で撮り直せます。内容は `e2e/capture/scenes.ts` の架空のチャットです。
 
 構成、梱包、言語の足し方は、[英語版](README.md#development)にあります。

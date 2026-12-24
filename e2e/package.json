@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "playwright test",
+    "capture": "playwright test -c playwright.capture.config.ts",
     "check": "tsc"
   },
   "devDependencies": {
