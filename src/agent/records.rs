@@ -1,6 +1,7 @@
-//! What only the agents' own files tell: a chat's name, and who answers when Codex
-//! asks for permission. Their format is not a public interface: when it changes, the
-//! board shows the folder instead, and takes every question for one to the person.
+//! What only the agents' own files tell: a chat's name, and for Codex, who decides about
+//! permissions and whether a question is still open. Their format is not a public
+//! interface: when it changes, the board shows the folder instead of the name, and
+//! takes the hooks at their word.
 
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
@@ -27,29 +28,44 @@ pub(super) fn codex_title(session: &str) -> Option<String> {
     indexed_title(&tail(&codex.join("session_index.jsonl"))?, session)
 }
 
-/// Codex notes the settings of every turn in the transcript, among them who decides
-/// about permissions: the person, or a reviewer of its own.
-pub(super) fn codex_reviews_itself(transcript: &str) -> bool {
-    File::open(transcript)
-        .is_ok_and(|file| reviewer(BufReader::new(file)).as_deref() == Some("auto_review"))
+/// What Codex notes about the newest turn of a chat and its hooks leave out.
+#[derive(Debug, Default, PartialEq)]
+pub(super) struct Turn {
+    /// A reviewer of Codex decides about permissions, not the person.
+    pub reviews_itself: bool,
+    /// Codex asked the person something, went on, and has no answer yet.
+    pub question_open: bool,
 }
 
-/// Who decides in the newest turn. A turn can go on for many megabytes after its
-/// record, so this reads the whole transcript, one line at a time.
-fn reviewer(mut transcript: impl BufRead) -> Option<String> {
-    const TYPE: &[u8] = b"\"turn_context\"";
-    let (mut line, mut newest) = (Vec::new(), Vec::new());
-    while transcript.read_until(b'\n', &mut line).ok()? > 0 {
-        // The type is among the first fields of a record.
-        if line.windows(TYPE.len()).take(200).any(|w| w == TYPE) {
-            std::mem::swap(&mut line, &mut newest);
+pub(super) fn codex_turn(transcript: &str) -> Turn {
+    File::open(transcript).map_or_else(|_| Turn::default(), |file| turn(BufReader::new(file)))
+}
+
+/// A turn can go on for many megabytes after its settings, so this reads the whole
+/// transcript, one line at a time.
+fn turn(mut transcript: impl BufRead) -> Turn {
+    let (mut line, mut settings) = (Vec::new(), Vec::new());
+    let mut question_open = false;
+    while transcript.read_until(b'\n', &mut line).is_ok_and(|n| n > 0) {
+        // What tells records apart is at their beginning. The rest can be long, and
+        // could hold the same words.
+        let start = &line[..line.len().min(400)];
+        let has = |text: &str| start.windows(text.len()).any(|w| w == text.as_bytes());
+        if has(r#""type":"turn_context""#) {
+            settings.clone_from(&line);
+        } else if has(r#""type":"function_call""#) && has(r#""name":"request_user_input_async""#) {
+            question_open = true;
+        } else if has(r#""type":"message""#) && has(r#""role":"user""#) {
+            // An answer, or a new request instead of one.
+            question_open = false;
         }
         line.clear();
     }
-    let record: Value = serde_json::from_slice(&newest).ok()?;
-    let turn = record["type"] == "turn_context";
-    let reviewer = record["payload"]["approvals_reviewer"].as_str()?;
-    turn.then(|| reviewer.to_owned())
+    let settings: Value = serde_json::from_slice(&settings).unwrap_or_default();
+    Turn {
+        reviews_itself: settings["payload"]["approvals_reviewer"] == "auto_review",
+        question_open,
+    }
 }
 
 fn home() -> Option<PathBuf> {
@@ -136,6 +152,10 @@ mod tests {
         assert_eq!(indexed_title(index, "c"), None);
     }
 
+    fn read(lines: &[&str]) -> Turn {
+        turn(lines.join("\n").as_bytes())
+    }
+
     #[test]
     fn the_newest_turn_says_who_decides_about_permissions() {
         let turn = |who: &str| {
@@ -145,18 +165,28 @@ mod tests {
             r#"{{"type":"response_item","payload":{{"text":"{}"}}}}"#,
             "turn_context ".repeat(1000)
         );
-        let read = |lines: &[&str]| reviewer(lines.join("\n").as_bytes());
         let (person, itself) = (turn("user"), turn("auto_review"));
-        assert_eq!(
-            read(&[&person, &itself, &chat, &chat]).as_deref(),
-            Some("auto_review")
-        );
-        assert_eq!(
-            read(&[&itself, &person, &chat, "cut off"]).as_deref(),
-            Some("user")
-        );
-        assert_eq!(read(&[&chat]), None);
-        assert!(!codex_reviews_itself("/nonexistent/t.jsonl"));
+        assert!(read(&[&person, &itself, &chat, &chat]).reviews_itself);
+        for unsure in [
+            &[&itself, &person, &chat, "cut off"][..],
+            &[&chat],
+            &[&turn("something new")],
+        ] {
+            assert!(!read(unsure).reviews_itself);
+        }
+        assert_eq!(codex_turn("/nonexistent/t.jsonl"), Turn::default());
+    }
+
+    #[test]
+    fn a_question_is_open_until_the_person_writes_again() {
+        let asks = r#"{"type":"response_item","payload":{"type":"function_call","name":"request_user_input_async"}}"#;
+        let other =
+            r#"{"type":"response_item","payload":{"type":"function_call","name":"exec_command"}}"#;
+        let codex = r#"{"type":"response_item","payload":{"type":"message","role":"assistant"}}"#;
+        let person = r#"{"type":"response_item","payload":{"type":"message","role":"user"}}"#;
+        assert!(read(&[person, asks, other, codex]).question_open);
+        assert!(!read(&[person, asks, person, codex]).question_open);
+        assert!(!read(&[person, other, codex]).question_open);
     }
 
     #[test]

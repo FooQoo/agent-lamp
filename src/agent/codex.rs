@@ -22,14 +22,21 @@ impl Agent for Codex {
         if payload.get("review_only").and_then(Value::as_bool) == Some(true) {
             return None;
         }
+        let turn = || {
+            field(payload, "transcript_path")
+                .map(records::codex_turn)
+                .unwrap_or_default()
+        };
         let signal = match shared::signal(payload, &["request_user_input"])? {
             // Codex runs this hook also when a reviewer of its own is about to answer.
             // Only rules of an administrator still ask the person then; hooks cannot tell.
-            Signal::NeedsPermission(Some(tool))
-                if field(payload, "transcript_path").is_some_and(records::codex_reviews_itself) =>
-            {
-                Signal::UsesTool(tool)
+            Signal::NeedsPermission(Some(tool)) if turn().reviews_itself => {
+                Signal::UsesTool(plain(&tool))
             }
+            Signal::NeedsPermission(tool) => Signal::NeedsPermission(tool.as_deref().map(plain)),
+            // It can ask and go on. When it then stops, it is the answer that is missing.
+            Signal::Finished if turn().question_open => Signal::NeedsReply,
+            Signal::UsesTool(tool) => Signal::UsesTool(plain(&tool)),
             signal => signal,
         };
         shared::reading(payload, signal)
@@ -38,6 +45,16 @@ impl Agent for Codex {
     fn title(&self, payload: &Value) -> Option<String> {
         records::codex_title(field(payload, "session_id")?)
     }
+}
+
+/// Codex puts the group of a tool right in front of its name: `collaborationwait_agent`.
+fn plain(tool: &str) -> String {
+    ["collaboration", "message_user"]
+        .iter()
+        .find_map(|group| tool.strip_prefix(group))
+        .filter(|name| !name.is_empty())
+        .unwrap_or(tool)
+        .to_owned()
 }
 
 #[cfg(test)]
@@ -71,5 +88,36 @@ mod tests {
         assert_eq!(asked("user"), waits);
         assert_eq!(asked("something new"), waits);
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn stopping_with_an_open_question_waits_for_the_answer() {
+        let path = std::env::temp_dir().join(format!("agent-lamp-open-{}", std::process::id()));
+        let stopped = |last: Value| {
+            std::fs::write(
+                &path,
+                format!("{}\n", json!({ "type": "response_item", "payload": last })),
+            )
+            .unwrap();
+            let payload =
+                json!({ "hook_event_name": "Stop", "session_id": "s", "transcript_path": path });
+            Codex.read(&payload).unwrap().signal
+        };
+        let asked = json!({ "type": "function_call", "name": "request_user_input_async" });
+        assert_eq!(stopped(asked), Signal::NeedsReply);
+        let said = json!({ "type": "message", "role": "assistant" });
+        assert_eq!(stopped(said), Signal::Finished);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn tools_are_shown_without_their_group() {
+        for (tool, shown) in [
+            ("collaborationwait_agent", "wait_agent"),
+            ("collaboration", "collaboration"),
+            ("Bash", "Bash"),
+        ] {
+            assert_eq!(plain(tool), shown);
+        }
     }
 }
