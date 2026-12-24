@@ -21,13 +21,16 @@ function elapsed(since) {
 
 function card(s) {
   const src = SOURCE[s.source] || s.source;
-  const head = s.state === 'working' ? '' : `<div class="label">${LABEL[s.state]}<span class="sid"> · ${esc(src)} ${esc(s.session.slice(0, 4))}</span></div>`;
+  // big text: the chat's name when known, otherwise the folder; the folder goes in the small line
+  const name = s.title || s.project;
+  const where = s.title ? s.project : `${src} ${s.session.slice(0, 4)}`;
+  const head = s.state === 'working' ? '' : `<div class="label">${LABEL[s.state]}<span class="sid"> · ${esc(where)}</span></div>`;
   const time = s.state === 'working' ? elapsed(s.since) : `${elapsed(s.since)}前から`;
   const aged = s.state !== 'working' && Date.now() + offset - s.since > FRESH_MS;
   return `<div class="card ${s.state}${aged ? ' aged' : ''}">
     ${head}
-    <div class="project">${esc(s.project)}</div>
-    <div class="row"><div class="detail">${esc(s.detail || LABEL[s.state])}</div><div class="elapsed">${time}</div></div>
+    <div class="project">${esc(name)}</div>
+    <div class="row"><div class="detail">${s.state === 'working' && s.title ? `${esc(s.project)} · ` : ''}${esc(s.detail || LABEL[s.state])}</div><div class="elapsed">${time}</div></div>
   </div>`;
 }
 
@@ -36,7 +39,7 @@ function render() {
   // waiting first (longest wait first), then done (most recent first)
   const waiting = all.filter((s) => s.state === 'waiting').sort((a, b) => a.since - b.since);
   const done = all.filter((s) => s.state === 'done').sort((a, b) => b.since - a.since);
-  const working = all.filter((s) => s.state === 'working').sort((a, b) => a.project.localeCompare(b.project));
+  const working = all.filter((s) => s.state === 'working').sort((a, b) => (a.title || a.project).localeCompare(b.title || b.project));
   // freshly stopped chats take the big slot; aged ones move down (dimmed, never hidden)
   const isFresh = (s) => Date.now() + offset - s.since <= FRESH_MS;
   const ordered = [...waiting, ...done];

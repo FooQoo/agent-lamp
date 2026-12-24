@@ -69,6 +69,8 @@ scripts/hooks.sh uninstall   # agent-lamp の hooks だけを外す
 | Stop / Interrupt | 完了 / 中断（緑） |
 | SessionEnd | 表示から消す |
 
+大きく出すのはチャットの名前。hook に渡る `session_title`（`/rename` などで付けた名前）を優先し、なければ会話記録（transcript）の末尾 8MB にある `custom-title` / `ai-title` の記録から取る。取れなければフォルダ名を出す。会話記録の形式は公開仕様ではないので、Claude Code の更新で取れなくなったらフォルダ名に戻る。
+
 6時間イベントがないセッションは自動で消える（`AGENT_LAMP_TTL_HOURS` で変更）。
 
 ## 他のエージェントを足す
@@ -79,7 +81,7 @@ scripts/hooks.sh uninstall   # agent-lamp の hooks だけを外す
 POST http://127.0.0.1:47615/v1/events
 Content-Type: application/json
 
-{"source": "codex", "session": "<id>", "project": "<名前>", "state": "working|waiting|done|ended", "detail": "短い説明", "at": 1798000000000}
+{"source": "codex", "session": "<id>", "project": "<フォルダ名>", "title": "<チャットの名前（省略可）>", "state": "working|waiting|done|ended", "detail": "短い説明", "at": 1798000000000}
 ```
 
 `at` はミリ秒。古い `at` のイベントは無視するので、非同期に届いても順序が崩れない。エージェントごとの変換は `adapters/` に置く。

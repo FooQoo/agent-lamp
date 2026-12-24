@@ -1,5 +1,6 @@
 # Maps a Claude Code hook payload (stdin) to an agent-lamp event.
 # Only metadata leaves this filter: no prompt text, messages, commands or tool input.
+# $title (the chat's name) is looked up by claude-code.sh.
 def project:
   (.cwd // "")
   | sub("/\\.claude/worktrees/.*$"; "")
@@ -31,4 +32,4 @@ def tool:
     elif $ev == "Interrupt" then {state: "done", detail: "中断"}
     elif $ev == "SessionEnd" then {state: "ended", detail: null}
     else empty end )
-| {source: "claude-code", session: $e.session_id, project: ($e | project), state, detail, at: (now * 1000 | floor)}
+| {source: "claude-code", session: $e.session_id, project: ($e | project), title: (if $title == "" then null else $title end), state, detail, at: (now * 1000 | floor)}

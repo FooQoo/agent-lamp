@@ -40,11 +40,13 @@ function applyEvent(raw) {
   }
   const detail = str(raw.detail, 80);
   const project = str(raw.project, 80) || cur?.project || 'unknown';
+  // the chat's name; adapters may send it only now and then, so keep the last known one
+  const title = str(raw.title, 100) || cur?.title || null;
   if (!cur || cur.state !== state) {
-    sessions.set(key, { source, session, project, state, detail, since: at, lastAt: at });
+    sessions.set(key, { source, session, project, title, state, detail, since: at, lastAt: at });
   } else {
     // same state: keep "since"; keep the previous detail when the new one is empty
-    Object.assign(cur, { project, detail: detail ?? cur.detail, lastAt: at });
+    Object.assign(cur, { project, title, detail: detail ?? cur.detail, lastAt: at });
   }
   return true;
 }
