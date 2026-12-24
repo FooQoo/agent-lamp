@@ -59,9 +59,9 @@ impl Shared {
         usable == events.len()
     }
 
-    pub fn prune(&self, ttl_ms: u64) {
+    pub fn prune(&self) {
         let mut board = self.board();
-        if board.prune(now_ms(), ttl_ms) {
+        if board.prune(now_ms()) {
             self.updates.send_replace(render(&board));
         }
     }

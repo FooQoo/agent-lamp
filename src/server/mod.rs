@@ -16,8 +16,6 @@ use crate::foundation::clock::now_ms;
 use crate::foundation::settings::{Settings, VERSION};
 use shared::Shared;
 
-/// How long a card without news stays.
-const CARD_TTL_MS: u64 = 6 * 3_600_000;
 /// How long the server stays without cards and without an open page.
 const IDLE: Duration = Duration::from_secs(30 * 60);
 /// Cards are taken over only from a server that has just left.
@@ -78,7 +76,7 @@ async fn housekeeping(shared: &Shared, idle: Duration) {
     let mut last_used = Instant::now();
     loop {
         tick.tick().await;
-        shared.prune(CARD_TTL_MS);
+        shared.prune();
         if shared.in_use() {
             last_used = Instant::now();
         } else if last_used.elapsed() >= idle {

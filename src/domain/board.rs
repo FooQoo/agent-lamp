@@ -6,6 +6,10 @@ use super::event::{Event, Reason, State, SubagentStatus};
 
 /// A subagent that has been quiet this long is dropped: its stop event was lost.
 pub const SUBAGENT_QUIET_MS: u64 = 30 * 60_000;
+/// How long a card without news stays.
+const CARD_MS: u64 = 6 * 3_600_000;
+/// A finished chat asks for nothing, so its card leaves earlier.
+const DONE_CARD_MS: u64 = 3_600_000;
 
 /// All cards. Serializable so that a replacing server can take them over.
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -188,9 +192,9 @@ impl Board {
         true
     }
 
-    /// Drop cards without news for `ttl_ms` and subagents that went quiet.
+    /// Drop cards that had no news for long and subagents that went quiet.
     /// Returns whether anything a page shows changed.
-    pub fn prune(&mut self, now: u64, ttl_ms: u64) -> bool {
+    pub fn prune(&mut self, now: u64) -> bool {
         let mut changed = false;
         for card in self.cards.values_mut() {
             let quiet: Vec<String> = card
@@ -205,8 +209,13 @@ impl Board {
                 .retain(|_, at| now.saturating_sub(*at) <= SUBAGENT_QUIET_MS);
         }
         let before = self.cards.len();
-        self.cards
-            .retain(|_, card| now.saturating_sub(card.newest()) <= ttl_ms);
+        self.cards.retain(|_, card| {
+            let stays = match card.status.state {
+                State::Done => DONE_CARD_MS,
+                _ => CARD_MS,
+            };
+            now.saturating_sub(card.newest()) <= stays
+        });
         self.ended
             .retain(|_, at| now.saturating_sub(*at) <= SUBAGENT_QUIET_MS);
         changed || self.cards.len() != before
@@ -506,15 +515,32 @@ mod tests {
     #[test]
     fn prune_drops_quiet_subagents_then_old_cards() {
         let mut b = board(&[
-            event(State::Done, "", 1),
+            event(State::Waiting, "", 1),
             sub("a", SubagentStatus::Running, 1),
         ]);
         let hour = 3_600_000;
-        assert!(b.prune(hour, 6 * hour));
+        assert!(b.prune(hour));
         assert_eq!(shown(&b).3, 0);
-        assert!(!b.prune(hour, 6 * hour));
-        assert!(b.prune(7 * hour, 6 * hour));
+        assert!(!b.prune(6 * hour));
+        assert!(b.prune(6 * hour + 2));
         assert!(b.is_empty());
+    }
+
+    #[test]
+    fn a_finished_card_leaves_after_an_hour_unless_a_subagent_still_works() {
+        let hour = 3_600_000;
+        let mut b = board(&[event(State::Done, "", 0)]);
+        assert!(!b.prune(hour));
+        assert!(b.prune(hour + 1));
+        assert!(b.is_empty());
+
+        let mut b = board(&[
+            event(State::Done, "", 0),
+            sub("a", SubagentStatus::Running, 0),
+            inside("a", State::Working, "Bash", hour),
+        ]);
+        b.prune(hour + 1);
+        assert_eq!(shown(&b).3, 1);
     }
 
     #[test]
