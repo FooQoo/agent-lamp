@@ -1,6 +1,6 @@
 # 開発環境とテスト
 
-macOS、Windows、Linuxのどれかと、Rust 1.96以降が必要です。Node.js 24とpnpmは、画面のテスト、E2Eテスト、このサイトに使います。
+macOS、Windows、Linuxのどれかと、Rust 1.96以降が必要です。Node.js 24とpnpmは、画面のテスト、E2Eテスト、このサイトに使います。Windowsでは、ここにあるコマンドをGit Bashで実行してください。
 
 ## リポジトリから動かす
 
@@ -34,6 +34,8 @@ target/debug/agent-lamp open
 | `pnpm --dir docs install` のあと `pnpm --dir docs test` と `pnpm --dir docs build` | このサイト。日英でページがそろっていることと、リンク切れがないこと |
 
 E2Eテストは、テストごとに専用のボードを立て、本物のhookコマンドを通して状態を送ります。そのため並行して動かせます。決まった秒数を待つ書き方はしないでください。画面に出るものを待ち、時計は `page.clock` で進めます。
+
+pushとPull RequestのたびにGitHubでも動きます。RustのテストはmacOS、Windows、Linuxのそれぞれx86_64とARMで、E2EテストはmacOSとLinuxで動かします。`tests/installed_hooks.rs` は、エージェントが使いうるすべてのシェルで、プラグインのhookを動かします。
 
 ## 画像
 

@@ -14,7 +14,7 @@ Codexでは `/hooks` を実行し、Agent Lampのhookが信頼済みかを確か
 
 - パソコンで `/agent-lamp:board` を実行して、ボードを開く。
 - ほかの端末で見ている場合は、パソコンが起きていて、同じWi-Fiにつながっているか。
-- `~/.config/agent-lamp/server.log` の最後の行。`Address already in use` とあれば、ほかのプログラムがポートを使っています。[`AGENT_LAMP_PORT`](./settings#環境変数)で別の番号にしてください。
+- `~/.config/agent-lamp/server.log` の最後の行。アドレスかポートが使用中（`Address already in use` など）とあれば、ほかのプログラムが使っています。[`AGENT_LAMP_PORT`](./settings#環境変数)で別の番号にしてください。
 
 ## iPadでリンクが開かない
 

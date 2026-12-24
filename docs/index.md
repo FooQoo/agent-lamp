@@ -6,7 +6,7 @@ title: Agent Lamp
 # Japanese headlines break only between the parts of `text`.
 home:
   headline: { text: [See which agent needs], glow: you. }
-  tagline: A board for your iPad, for Claude Code and Codex. Green is done. Blue is at work.
+  tagline: A board for your iPad, for Claude Code and Codex. Yellow waits for you, green is done, blue is at work.
   start: { text: Get started, link: /guide/getting-started }
   install:
     copy: Copy
@@ -21,6 +21,6 @@ home:
   points:
     - { title: Readable from afar, details: Cards fill the whole screen. }
     - { title: Calm until it matters, details: Dark while your agents work. }
-    - { title: Nothing to configure, details: Install the plugin. That is all. }
+    - { title: Runs by itself, details: Starts and stops with your sessions. }
   closing: { text: [Leave it on., Look up when it], glow: glows. }
 ---

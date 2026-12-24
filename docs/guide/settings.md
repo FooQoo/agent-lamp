@@ -20,7 +20,7 @@ A change takes effect with the next new session.
 
 ## Files
 
-Everything is in `~/.config/agent-lamp`:
+Everything is in `~/.config/agent-lamp`. On Windows, `~` is your user folder, such as `C:\Users\you`.
 
 | File | What it is |
 |---|---|

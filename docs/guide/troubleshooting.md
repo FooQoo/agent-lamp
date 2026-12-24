@@ -14,7 +14,7 @@ The page tries again by itself. If it does not come back:
 
 - Open the board on the computer with `/agent-lamp:board`.
 - On another device, check that the computer is awake and on the same Wi-Fi.
-- Look at the end of `~/.config/agent-lamp/server.log`. `Address already in use` means that another program has the port; choose another with [`AGENT_LAMP_PORT`](./settings#environment-variables).
+- Look at the end of `~/.config/agent-lamp/server.log`. If it says that the address or port is already in use, another program has it; choose another with [`AGENT_LAMP_PORT`](./settings#environment-variables).
 
 ## The iPad does not open the link
 

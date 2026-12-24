@@ -45,14 +45,14 @@ The cards fill the whole screen, and the chat that stopped just now is the large
 
 ## Install
 
-Agent Lamp is a plugin for Claude Code and Codex on macOS, Windows, and Linux. In Claude Code:
+Agent Lamp is a plugin for Claude Code and Codex on macOS, Windows, and Linux. Install it from a terminal. For Claude Code:
 
-```text
-/plugin marketplace add FooQoo/agent-lamp
-/plugin install agent-lamp@agent-lamp
+```sh
+claude plugin marketplace add FooQoo/agent-lamp
+claude plugin install agent-lamp@agent-lamp
 ```
 
-In Codex, from a terminal:
+For Codex:
 
 ```sh
 codex plugin marketplace add FooQoo/agent-lamp

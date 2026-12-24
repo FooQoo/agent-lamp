@@ -21,6 +21,12 @@ If you use only Codex, run this instead, then stop and open the board:
 echo 1 > ~/.config/agent-lamp/lan
 ```
 
+In PowerShell:
+
+```powershell
+Set-Content ~/.config/agent-lamp/lan 1
+```
+
 ## Open it on the device
 
 1. Connect the device to the same Wi-Fi as the computer.

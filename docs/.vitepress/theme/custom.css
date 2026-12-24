@@ -29,3 +29,5 @@
 
 /* Japanese labels are taller than the boxes Mermaid measures for them. */
 .vp-doc .mermaid foreignObject { overflow: visible; }
+
+.vp-doc kbd { padding: 2px 6px; border: 1px solid var(--vp-c-border); border-bottom-width: 2px; border-radius: 5px; background: var(--vp-c-bg-soft); font-size: .85em; }

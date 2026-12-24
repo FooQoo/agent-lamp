@@ -1,7 +1,7 @@
 # 仕組み
 
 ```mermaid
-flowchart LR
+flowchart TB
     C["Claude Code"] -- hook --> P["agent-lamp hook"]
     X["Codex"] -- hook --> P
     P -- イベント --> S["ボードのサーバー<br/>127.0.0.1:47615"]
@@ -49,7 +49,7 @@ hookは裏で動くため、イベントが順番どおりに届くとは限り�
 |---|---|
 | `hooks/hooks.json`、`hooks/codex.json` | ツールごとに、どのhookを動かすか |
 | `scripts/` | プログラムをダウンロードし、照合し、動かす |
-| `release.conf` | プログラムの版とチェックサム |
+| `release.conf` | プログラムの版、取得先、チェックサム |
 | `skills/board/` | 入口だけのスキル。`agent-lamp skills` が指示の本文を出すので、いつもプログラムと内容が合う |
 
 ## Windowsでのhook
@@ -63,4 +63,4 @@ Claude CodeはhookをUnixのシェルで動かしますが、Git BashのないWi
 - Unixのシェルは、何もしない `:` を、4つの引数を付けて動かします。最後の引数は `"\"` から `#"` までの文字列です。続けて `sh` を動かします。
 - PowerShellは `"\"` で文字列が終わると読みます。比較の結果は何も出力されず、続けて `powershell` を動かします。残りはコメントです。
 
-CodexにはWindows用の `commandWindows` があります。`tests/installed_hooks.rs` が、すべてのシェルで実際に動かして確かめます。`agent-lamp.ps1` はシェルスクリプトと同じことをするので、変えるときは両方をそろえてください。PowerShellのモジュールの読み込みには何十秒もかかることがあるため、hookが毎回通る部分は.NETだけで書いています。
+CodexにはWindows用の `commandWindows` があります。`tests/installed_hooks.rs` が、すべてのシェルで実際に動かして確かめます。`agent-lamp.ps1` はシェルスクリプトと同じことをするので、変えるときは両方をそろえてください。PowerShellのモジュールの読み込みには何秒もかかることがあるため、hookが毎回通る部分は.NETだけで書いています。

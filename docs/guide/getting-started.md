@@ -4,11 +4,11 @@ You need Claude Code or Codex on macOS 11, Windows 10, or Linux, or something ne
 
 ## Claude Code
 
-1. Add the marketplace and install the plugin:
+1. Add the marketplace and install the plugin, in a terminal:
 
-   ```text
-   /plugin marketplace add FooQoo/agent-lamp
-   /plugin install agent-lamp@agent-lamp
+   ```sh
+   claude plugin marketplace add FooQoo/agent-lamp
+   claude plugin install agent-lamp@agent-lamp
    ```
 
 2. Start a new session, or run `/reload-plugins` in the open ones.
@@ -25,7 +25,7 @@ You can also just say “open Agent Lamp”.
    codex plugin add agent-lamp@agent-lamp
    ```
 
-2. Run `/hooks` in Codex and trust the hooks of Agent Lamp. Codex runs a plugin's hooks only after that, and asks again after each update of the plugin.
+2. Run `/hooks` in Codex and trust the hooks of Agent Lamp. Codex runs a plugin's hooks only after that, and asks again when an update changes them.
 3. Say “open Agent Lamp”.
 
 ## What happens at the first session
@@ -40,10 +40,22 @@ Move the browser window to the second screen and make it full screen with <kbd>�
 
 ## Update
 
-Update the plugin as you update any other. The next new session replaces the running board, keeps its cards, and open pages reload by themselves.
+```sh
+claude plugin marketplace update agent-lamp
+claude plugin update agent-lamp@agent-lamp
+```
+
+In Codex:
+
+```sh
+codex plugin marketplace upgrade agent-lamp
+codex plugin add agent-lamp@agent-lamp
+```
+
+The next new session replaces the running board, keeps its cards, and open pages reload by themselves.
 
 ## Uninstall
 
 1. Stop the board with `/agent-lamp:board stop`.
-2. Remove the plugin from each tool.
+2. Remove the plugin: `claude plugin uninstall agent-lamp@agent-lamp`, `codex plugin remove agent-lamp@agent-lamp`.
 3. Delete `~/.config/agent-lamp`. The program, the private link's token, and the log are there, because both tools share them.

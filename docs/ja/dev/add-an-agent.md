@@ -36,7 +36,7 @@ trait Agent: Sync {
 1. `src/agent/<名前>.rs` を書きます。CodexのようにClaude Codeと同じ形式なら、`shared::signal` から始めて、違うところだけを書きます。
 2. `src/agent/mod.rs` の `ALL` に加えます。
 3. 同じファイルの共通テストに、合図ごとの見本を渡します。すべての合図が同じ意味で出ること、中身が漏れないこと、エージェントが待つ場面でサーバーを起動しないことを確かめます。
-4. hookの設定とマニフェストを `plugins/agent-lamp/` に、カードでの名前を `web/board.js` の `SOURCE` に足します。
+4. hookの設定とマニフェストを `plugins/agent-lamp/` に、カードでの名前を `web/board.js` の `SOURCE` に足します。hookのコマンドはWindowsでも動くように書き（[Windowsでのhook](./architecture#windowsでのhook)）、`tests/installed_hooks.rs` にテストを足します。
 5. 本物のエージェントで試します。ツールを許可する、断る、質問に答える、中断する、サブエージェントを動かす、のそれぞれでボードを見てください。
 
 ## 伝えられないことがあるとき

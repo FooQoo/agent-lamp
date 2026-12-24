@@ -45,14 +45,14 @@ Agent Lampは、すべてのセッションを、いまいる場所から見え�
 
 ## インストール
 
-Agent Lampは、macOS、Windows、Linuxで動く、Claude CodeとCodexのプラグインです。Claude Codeでは、次の2つを実行します。
+Agent Lampは、macOS、Windows、Linuxで動く、Claude CodeとCodexのプラグインです。ターミナルから入れます。Claude Codeでは、次の2つを実行します。
 
-```text
-/plugin marketplace add FooQoo/agent-lamp
-/plugin install agent-lamp@agent-lamp
+```sh
+claude plugin marketplace add FooQoo/agent-lamp
+claude plugin install agent-lamp@agent-lamp
 ```
 
-Codexでは、ターミナルで次の2つを実行します。
+Codexでは、次の2つを実行します。
 
 ```sh
 codex plugin marketplace add FooQoo/agent-lamp

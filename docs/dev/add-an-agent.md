@@ -36,7 +36,7 @@ A `Reading` has no place for prompts, answers, or commands, so an adapter cannot
 1. Write `src/agent/<name>.rs`. If the agent uses the payload format of Claude Code, as Codex does, start from `shared::signal` and handle only what differs.
 2. List it in `ALL` in `src/agent/mod.rs`.
 3. Give the contract test in the same file a sample of each signal. The test checks that the agent gives every signal with the same meaning, leaks nothing, and does not start a server where the agent waits.
-4. Add its hooks and manifest to `plugins/agent-lamp/`, and its name for cards to `SOURCE` in `web/board.js`.
+4. Add its hooks and manifest to `plugins/agent-lamp/`, with a command that also works on Windows (see [Hooks on Windows](./architecture#hooks-on-windows)) and a test of it in `tests/installed_hooks.rs`, and its name for cards to `SOURCE` in `web/board.js`.
 5. Try it with the real agent. Allow a tool, refuse one, answer a question, interrupt it, and start a subagent, and watch the board.
 
 ## When an agent cannot tell something

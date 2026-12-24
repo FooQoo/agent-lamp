@@ -12,7 +12,7 @@ A chat's name can say what you work on. Keep that in mind when others can see th
 
 ## Where it goes
 
-The board runs on your computer and keeps its cards in memory. Nothing is sent to the internet. The only connection to the outside is the download of the program, which is compared with a checksum in the plugin before it is used.
+The board runs on your computer and keeps its cards in memory. Only while a new version takes over do they pass through a file, which is deleted at once. Nothing is sent to the internet. The only connection to the outside is the download of the program, which is compared with a checksum in the plugin before it is used.
 
 ## Who can see the board
 

@@ -4,11 +4,11 @@ macOS 11以降、Windows 10以降、LinuxのClaude CodeかCodexで使えます�
 
 ## Claude Code
 
-1. 配布元を登録して、プラグインを入れます。
+1. ターミナルで、配布元を登録してプラグインを入れます。
 
-   ```text
-   /plugin marketplace add FooQoo/agent-lamp
-   /plugin install agent-lamp@agent-lamp
+   ```sh
+   claude plugin marketplace add FooQoo/agent-lamp
+   claude plugin install agent-lamp@agent-lamp
    ```
 
 2. 新しいセッションを始めるか、開いているセッションで `/reload-plugins` を実行します。
@@ -25,7 +25,7 @@ macOS 11以降、Windows 10以降、LinuxのClaude CodeかCodexで使えます�
    codex plugin add agent-lamp@agent-lamp
    ```
 
-2. Codexで `/hooks` を実行し、Agent Lampのhookを信頼します。Codexは、信頼したプラグインのhookだけを動かします。プラグインを更新すると、もう一度聞かれます。
+2. Codexで `/hooks` を実行し、Agent Lampのhookを信頼します。Codexは、信頼したプラグインのhookだけを動かします。更新でhookが変わると、もう一度聞かれます。
 3. 「Agent Lampを開いて」と頼みます。
 
 ## 最初のセッションで起きること
@@ -40,10 +40,22 @@ macOS 11以降、Windows 10以降、LinuxのClaude CodeかCodexで使えます�
 
 ## 更新する
 
-ほかのプラグインと同じように更新します。次に始めた新しいセッションで、動いているボードが新しい版に替わります。カードは引き継がれ、開いている画面も自動で読み直されます。
+```sh
+claude plugin marketplace update agent-lamp
+claude plugin update agent-lamp@agent-lamp
+```
+
+Codexでは次のようにします。
+
+```sh
+codex plugin marketplace upgrade agent-lamp
+codex plugin add agent-lamp@agent-lamp
+```
+
+次に始めた新しいセッションで、動いているボードが新しい版に替わります。カードは引き継がれ、開いている画面も自動で読み直されます。
 
 ## アンインストールする
 
 1. `/agent-lamp:board stop` でボードを止めます。
-2. それぞれのツールからプラグインを外します。
+2. プラグインを外します。`claude plugin uninstall agent-lamp@agent-lamp`、`codex plugin remove agent-lamp@agent-lamp`
 3. `~/.config/agent-lamp` を削除します。プログラム、専用リンクの合言葉、ログは、両方のツールで共有しているためここにあります。

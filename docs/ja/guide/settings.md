@@ -20,7 +20,7 @@
 
 ## ファイル
 
-すべて `~/.config/agent-lamp` にあります。
+すべて `~/.config/agent-lamp` にあります。Windowsの `~` は、`C:\Users\you` のようなユーザーフォルダです。
 
 | ファイル | 内容 |
 |---|---|

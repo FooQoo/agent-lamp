@@ -37,8 +37,10 @@ test('hidden cards can be shown again', async ({ page }) => {
 });
 
 test('two quick presses close two cards', async ({ page }) => {
-  const [first, second] = await Promise.all(['Pay', 'Search'].map(async (name) => (await closeButton(page, name).boundingBox())!));
-  for (const box of [first, second]) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  // A card that is being drawn again has no place for a moment.
+  const places = async () => Promise.all(['Pay', 'Search'].map((name) => closeButton(page, name).boundingBox()));
+  await expect.poll(async () => (await places()).every(Boolean)).toBe(true);
+  for (const box of (await places()).map((place) => place!)) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page.getByRole('button', { name: 'Show 2 hidden' })).toBeVisible();
 });
 

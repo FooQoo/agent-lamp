@@ -1,6 +1,6 @@
 # Set up and test
 
-You need Rust 1.96 or later, on macOS, Windows, or Linux. Node.js 24 and pnpm are for the page's tests, the end-to-end tests, and this site.
+You need Rust 1.96 or later, on macOS, Windows, or Linux. Node.js 24 and pnpm are for the page's tests, the end-to-end tests, and this site. On Windows, run the commands here in Git Bash.
 
 ## Run it from the repository
 
@@ -34,6 +34,8 @@ The page in `web/` is part of the program: build again and restart the board aft
 | `pnpm --dir docs install`, then `pnpm --dir docs test` and `pnpm --dir docs build` | This site: both languages have the same pages, and no link is dead |
 
 Every end-to-end test starts a board of its own and feeds it through the real hook command, so tests run side by side. Do not wait for a fixed time in them: wait for what the page shows, and move its clock with `page.clock`.
+
+GitHub runs all of these on every push and pull request: the Rust tests on macOS, Windows, and Linux, each on x86_64 and ARM, and the end-to-end tests on macOS and Linux. `tests/installed_hooks.rs` runs the plugin's hooks in every shell that an agent may use.
 
 ## Pictures
 

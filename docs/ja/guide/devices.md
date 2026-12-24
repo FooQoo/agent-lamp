@@ -21,6 +21,12 @@ Codexだけを使う場合は、代わりに次を実行し、ボードを一度
 echo 1 > ~/.config/agent-lamp/lan
 ```
 
+PowerShellでは次のようにします。
+
+```powershell
+Set-Content ~/.config/agent-lamp/lan 1
+```
+
 ## 端末で開く
 
 1. 端末を、パソコンと同じWi-Fiにつなぎます。

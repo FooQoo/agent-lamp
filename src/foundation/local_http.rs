@@ -98,12 +98,8 @@ mod tests {
 
     #[test]
     fn a_closed_port_is_not_running() {
-        let port = TcpListener::bind("127.0.0.1:0")
-            .unwrap()
-            .local_addr()
-            .unwrap()
-            .port();
-        assert_eq!(post(port, "/", &[], ""), Reply::NotRunning);
-        assert!(!accepts(port));
+        // Not a port that was just given back: another test may get it meanwhile.
+        assert_eq!(post(1, "/", &[], ""), Reply::NotRunning);
+        assert!(!accepts(1));
     }
 }

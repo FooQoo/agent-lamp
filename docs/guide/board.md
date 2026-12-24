@@ -44,4 +44,4 @@ Pressed the wrong one? Slide your finger off the × before you let go.
 - When the session ends.
 - One hour after the last news from a chat that is done.
 - Six hours after the last news from any other chat.
-- When the computer restarts. The board keeps nothing on disk.
+- When you stop the board or restart the computer. The board keeps no cards for later.

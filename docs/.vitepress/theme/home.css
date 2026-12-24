@@ -66,7 +66,7 @@ html[lang='ja'] .lamp :is(h1, .closing h2) :is(span, em) { display: inline-block
 .lamp .hero { max-width: 960px; margin: 0 auto; text-align: center; }
 .lamp h1 { font-size: clamp(40px, 6vw, 72px); }
 html[lang='ja'] .lamp h1 { font-size: clamp(30px, 4.6vw, 54px); }
-.lamp .hero p { margin: 16px auto 24px; max-width: 40em; font-size: 18px; line-height: 1.6; color: #c9d1cd; text-wrap: balance; }
+.lamp .hero p { margin: 16px auto 24px; max-width: 52em; font-size: 18px; line-height: 1.6; color: #c9d1cd; text-wrap: balance; }
 
 .lamp .start.second { background: none; box-shadow: inset 0 0 0 1px var(--vp-c-border); color: var(--vp-c-text-1); }
 .lamp .start.second:hover { background: none; box-shadow: inset 0 0 0 1px var(--green); }

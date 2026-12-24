@@ -1,7 +1,7 @@
 # How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     C["Claude Code"] -- hook --> P["agent-lamp hook"]
     X["Codex"] -- hook --> P
     P -- event --> S["Board server<br/>127.0.0.1:47615"]
@@ -49,7 +49,7 @@ The plugin folder holds no program, only what fetches and calls it:
 |---|---|
 | `hooks/hooks.json`, `hooks/codex.json` | Which hooks run, for each tool |
 | `scripts/` | Download the program, check it, and run it |
-| `release.conf` | The version and checksums of the program |
+| `release.conf` | The version, address, and checksums of the program |
 | `skills/board/` | A thin entry: it runs `agent-lamp skills`, which prints the instructions, so they always match the program |
 
 ## Hooks on Windows
