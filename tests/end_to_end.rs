@@ -5,6 +5,7 @@ use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::process::{Child, Command, Output, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
@@ -15,18 +16,26 @@ static NEXT: AtomicU32 = AtomicU32::new(0);
 struct Lamp {
     home: PathBuf,
     port: u16,
+    _alone: MutexGuard<'static, ()>,
 }
+
+/// One test at a time. On macOS a socket opened while another thread starts a
+/// child can leak into that child, which then holds the port.
+static ALONE: Mutex<()> = Mutex::new(());
 
 impl Lamp {
     fn new() -> Lamp {
+        let _alone = ALONE.lock().unwrap_or_else(PoisonError::into_inner);
         let id = NEXT.fetch_add(1, Ordering::Relaxed);
         let home = std::env::temp_dir().join(format!("agent-lamp-{}-{id}", std::process::id()));
-        let port = (0..200)
-            .filter_map(|_| TcpListener::bind("127.0.0.1:0").ok()?.local_addr().ok())
-            .map(|a| a.port())
-            .find(|p| *p < 65_000 && TcpListener::bind(("0.0.0.0", p + 1)).is_ok())
+        // Below the range the system hands out by itself.
+        let first = 20_000 + (std::process::id() % 200) as u16 * 100 + id as u16 * 2;
+        let free = |p: u16| TcpListener::bind(("127.0.0.1", p)).is_ok();
+        let port = (0..5)
+            .map(|round| first + round * 20)
+            .find(|p| free(*p) && free(p + 1))
             .expect("two free ports");
-        Lamp { home, port }
+        Lamp { home, port, _alone }
     }
 
     fn command(&self, args: &[&str]) -> Command {
