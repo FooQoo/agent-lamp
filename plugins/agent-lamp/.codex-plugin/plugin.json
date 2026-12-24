@@ -1,6 +1,6 @@
 {
   "name": "agent-lamp",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "A glanceable board that shows which coding agent sessions are working, waiting for you, or done.",
   "author": {
     "name": "FooQoo"

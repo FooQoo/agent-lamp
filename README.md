@@ -10,7 +10,7 @@ A board you can read from across the room. It shows which Claude Code and Codex 
 - **Green**: done.
 - **Dark blue**: working, with the current tool and the subagents that are running.
 
-The chat that needed you most recently is the largest. Each card shows how long the chat has waited and the total time since you made the request. After five minutes bright cards turn dark, and the whole board shifts a little every two minutes, to protect the screen from burn-in. There is no sound.
+The cards always fill the screen, in any shape, and their text is as large as fits. The chat that stopped just now is the largest. Each card shows how long the chat has waited and the total time since you made the request. After five minutes bright cards turn dark, and the whole board shifts a little every two minutes, to protect the screen from burn-in. There is no sound.
 
 The × in a card's corner hides it on that device until its state changes, so a chat that needs you comes back. Without news, a finished chat's card leaves after an hour and any other card after six.
 

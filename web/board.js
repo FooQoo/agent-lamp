@@ -151,13 +151,20 @@ document.addEventListener('pointermove', () => {
   pointerTimer = setTimeout(() => document.body.classList.remove('pointer'), 3000);
 });
 
+// Lets a name break between words only, in languages that write without spaces too.
+// A particle or a mark stays with the word before it.
+const segmenter = globalThis.Intl?.Segmenter && new Intl.Segmenter(lang, { granularity: 'word' });
+const breakable = (name) => (segmenter
+  ? [...segmenter.segment(name)].map(({ segment }, i) => (i && !/^[\p{P}\p{S}\sー\u3041-\u309f]/u.test(segment) ? '<wbr>' : '') + esc(segment)).join('')
+  : esc(name));
+
 function card(s) {
   const working = s.state === 'working';
   // big text: the chat's name when known, otherwise the folder; the folder goes in the small line
   const name = s.title || s.project;
   const source = SOURCE[s.source] || s.source;
   const where = s.title ? s.project : s.session.slice(0, 4);
-  const head = working ? '' : `<div class="label">${esc(words.state[s.state])}<span class="sid"> · ${esc(where)}</span>${badge(source)}</div>`;
+  const head = working ? '' : `<div class="label"><span class="state">${esc(words.state[s.state])}</span><span class="sid"> · ${esc(where)}</span>${badge(source)}</div>`;
   // From the request to now, waits included. A finished chat's total stands still.
   const total = words.total(duration((s.state === 'done' ? s.since : serverNow()) - s.startedAt));
   // First seen when it was already done: how long it took is not known.
@@ -168,7 +175,7 @@ function card(s) {
   return `<div class="card ${s.state}${aged ? ' aged' : ''}">
     <button class="close" data-id="${esc(idOf(s))}" aria-label="${esc(words.dismiss)}: ${esc(name)}">×<span class="glass"></span></button>
     ${head}
-    <div class="project">${esc(name)}</div>
+    <div class="name"><div class="project">${breakable(name)}</div></div>
     <div class="row"><div class="detail">${working ? badge(source) : ''}${esc(why)}</div><div class="elapsed">${esc(time)}</div></div>
     <div class="row more"><div class="subs">${esc(subagentsText(s))}</div><div class="total">${working || unseen ? '' : esc(total)}</div></div>
   </div>`;
@@ -184,28 +191,83 @@ function render() {
   const waiting = all.filter((s) => s.state === 'waiting').sort((a, b) => a.since - b.since);
   const done = all.filter((s) => s.state === 'done').sort((a, b) => b.since - a.since);
   const working = all.filter((s) => s.state === 'working').sort((a, b) => (a.title || a.project).localeCompare(b.title || b.project));
-  // freshly stopped chats take the big slot; aged ones move down (dimmed, never hidden)
+  // freshly stopped chats come first and the first one gets the most room; aged ones are
+  // dimmed, never hidden
   const isFresh = (s) => serverNow() - s.since <= FRESH_MS;
   const ordered = [...waiting, ...done];
-  const stopped = [...ordered.filter(isFresh), ...ordered.filter((s) => !isFresh(s))];
+  const fresh = ordered.filter(isFresh);
+  const stopped = [...fresh, ...ordered.filter((s) => !isFresh(s))];
+  const hero = fresh.length ? stopped.splice(0, 1) : [];
 
-  const hero = $('hero');
-  hero.hidden = stopped.length === 0;
-  hero.innerHTML = stopped[0] ? card(stopped[0]) : '';
-  if (stopped[0]) {
-    hero.firstElementChild.style.height = '100%';
-    // fit long project names on one line by measuring the rendered width
-    const el = hero.querySelector('.project');
-    const max = Math.min(innerHeight * 0.17, innerWidth * 0.11);
-    el.style.fontSize = `${max}px`;
-    if (el.scrollWidth > el.clientWidth) el.style.fontSize = `${Math.floor(max * el.clientWidth / el.scrollWidth * 0.98)}px`;
-  }
-  $('others').innerHTML = stopped.slice(1).map(card).join('');
-  $('working').innerHTML = working.map(card).join('');
-
+  // Rows share the height by weight, so whatever is there fills the screen.
+  const { clientWidth: width, clientHeight: height } = document.body;
+  const lines = [
+    ...deal(hero, 1).map((cards) => [6, cards]),
+    ...deal(stopped, rowsFor(stopped.length, width, hero.length ? height / 3 : height * 0.7)).map((cards) => [2.6, cards]),
+    ...deal(working, rowsFor(working.length, width, hero.length || stopped.length ? height / 6 : height)).map((cards) => [1.4, cards]),
+  ];
+  const html = lines.map(([weight, cards]) => `<div class="line" style="flex-grow:${weight}">${cards.map(card).join('')}</div>`).join('');
   document.body.classList.toggle('empty', all.length === 0);
-  document.body.classList.toggle('idle', stopped.length === 0 && working.length > 0);
+  const drawn = `${width}x${height} ${html}`;
+  if (drawn === lastDrawn) return;
+  lastDrawn = drawn;
+  $('cards').innerHTML = html;
+  $('cards').querySelectorAll('.card').forEach(fit);
 }
+let lastDrawn = '';
+
+// The number of rows that lets the text of `count` cards be largest in the space.
+function rowsFor(count, width, height) {
+  let best = 1;
+  let bestSize = 0;
+  for (let rows = 1; rows <= count; rows++) {
+    const size = Math.min(height / rows, width / Math.ceil(count / rows) / 2.8);
+    if (size > bestSize) [best, bestSize] = [rows, size];
+  }
+  return best;
+}
+
+// Splits the cards into rows of nearly equal length; the longer ones come last.
+function deal(cards, rows) {
+  const out = [];
+  for (let row = 0; cards.length > 0 && row < rows; row++) {
+    out.push(cards.slice(Math.floor(row * cards.length / rows), Math.floor((row + 1) * cards.length / rows)));
+  }
+  return out;
+}
+
+// Sizes a card's text to its box: the small lines by the box, then the name as large as
+// the rest of the box allows, on more than one line when that makes it larger.
+const nameSizes = new Map();
+function fit(el) {
+  const { clientWidth: w, clientHeight: h } = el;
+  const small = el.classList.contains('working') ? Math.min(h * 0.17, w * 0.041) : Math.min(h * 0.115, w * 0.048);
+  el.style.fontSize = `${Math.max(11, Math.min(small, 60))}px`;
+  const box = el.querySelector('.name');
+  const name = box.firstElementChild;
+  const key = `${name.textContent}|${box.clientWidth}|${box.clientHeight}`;
+  let size = nameSizes.get(key);
+  if (!size) {
+    const fits = (px) => {
+      name.style.fontSize = `${px}px`;
+      return name.scrollWidth <= box.clientWidth && name.offsetHeight <= box.clientHeight;
+    };
+    let low = 12;
+    let high = Math.max(low, Math.min(box.clientHeight / 1.16, w * 0.17));
+    while (high - low > 1) {
+      const middle = (low + high) / 2;
+      if (fits(middle)) low = middle; else high = middle;
+    }
+    size = Math.floor(low * 0.98);
+    if (nameSizes.size > 200) nameSizes.clear();
+    nameSizes.set(key, size);
+  }
+  name.style.fontSize = `${size}px`;
+  // Settle what was measured: one line stays one line, whatever the rounding.
+  const over = name.scrollWidth > box.clientWidth || name.offsetHeight > box.clientHeight;
+  name.classList.toggle('clip', over || name.offsetHeight < size * 1.7);
+}
+window.addEventListener('resize', render);
 
 function connect() {
   const k = params.get('k');
