@@ -1,4 +1,4 @@
-import { card, cards, closeButton, expect, test } from '../helpers/fixtures';
+import { card, cards, closeButton, expect, place, test } from '../helpers/fixtures';
 
 test.beforeEach(async ({ page, lamp }) => {
   lamp.hook('Stop', 'Pay');
@@ -37,16 +37,14 @@ test('hidden cards can be shown again', async ({ page }) => {
 });
 
 test('two quick presses close two cards', async ({ page }) => {
-  // A card that is being drawn again has no place for a moment.
-  const places = async () => Promise.all(['Pay', 'Search'].map((name) => closeButton(page, name).boundingBox()));
-  await expect.poll(async () => (await places()).every(Boolean)).toBe(true);
-  for (const box of (await places()).map((place) => place!)) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const boxes = [await place(closeButton(page, 'Pay')), await place(closeButton(page, 'Search'))];
+  for (const box of boxes) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page.getByRole('button', { name: 'Show 2 hidden' })).toBeVisible();
 });
 
 test('sliding off the button before letting go changes nothing', async ({ page, lamp }) => {
   const button = closeButton(page, 'Pay');
-  const box = (await button.boundingBox())!;
+  const box = await place(button);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await expect(button).toHaveClass(/pressed/);
@@ -59,6 +57,6 @@ test('sliding off the button before letting go changes nothing', async ({ page, 
 });
 
 test('the button is large enough for a finger', async ({ page }) => {
-  const box = (await closeButton(page, 'Pay').boundingBox())!;
+  const box = await place(closeButton(page, 'Pay'));
   expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
 });

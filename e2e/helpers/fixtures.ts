@@ -34,3 +34,10 @@ export const card = (page: Page, name: string): Locator =>
 export const closeButton = (page: Page, name: string): Locator => page.getByRole('button', { name: `Hide until something changes: ${name}` });
 /** Whichever place on the page says that the connection is gone. */
 export const disconnected = (page: Page): Locator => page.getByText('Cannot reach the board. Trying again…').filter({ visible: true });
+
+/** Where something is on the page. A card that is being drawn again has no place for a moment. */
+export async function place(target: Locator) {
+  let box: Awaited<ReturnType<Locator['boundingBox']>> = null;
+  await base.expect.poll(async () => (box = await target.boundingBox())).not.toBeNull();
+  return box!;
+}
