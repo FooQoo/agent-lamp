@@ -265,3 +265,63 @@ fn an_unused_server_stops_by_itself() {
     lamp.hook(&payload("SessionEnd", "s"), &idle);
     until("it stops", || !lamp.running());
 }
+
+#[test]
+fn an_antigravity_approval_shows_from_hook_and_status_line_together() {
+    let lamp = Lamp::new();
+    let run = |args: &[&str], payload: Value| {
+        let mut child = lamp.command(args).stdin(Stdio::piped()).spawn().unwrap();
+        let mut stdin = child.stdin.take().unwrap();
+        stdin.write_all(payload.to_string().as_bytes()).unwrap();
+        drop(stdin);
+        child.wait_with_output().unwrap()
+    };
+    let hook = |name: &str| {
+        let payload = json!({ "hookEventName": name, "conversationId": "c", "workspacePaths": ["/x/shop"],
+                              "toolCall": { "name": "run_command" } });
+        silent(run(&["hook", "--agent", "agy"], payload));
+    };
+    let line = |state: &str| {
+        let payload = json!({ "agent_state": state, "conversation_id": "c", "conversation_title": "Pay",
+                              "model": { "display_name": "Neon" } });
+        run(&["status-line", "--agent", "agy"], payload)
+    };
+    let shown = || {
+        let card = &lamp.cards()[0];
+        [&card["state"], &card["reason"], &card["detail"]]
+            .map(|v| v.as_str().unwrap_or("-").to_owned())
+    };
+    hook("PreInvocation");
+    line("working");
+    hook("PreToolUse");
+    assert_eq!(shown(), ["working", "tool", "run_command"]);
+    assert_eq!(line("tool_use").stdout, b"Neon\n");
+    assert_eq!(shown(), ["waiting", "permission", "run_command"]);
+    line("working");
+    assert_eq!(shown(), ["working", "tool", "run_command"]);
+    line("idle");
+    assert_eq!(shown()[0], "done");
+    assert_eq!(lamp.cards()[0]["title"], "Pay");
+}
+
+#[test]
+fn broken_input_never_reaches_the_agent() {
+    let lamp = Lamp::new();
+    for agent in ["claude", "codex", "agy", "unknown"] {
+        for input in ["", "not json", "[]", "{\"hook_event_name\":5}"] {
+            let mut child = lamp
+                .command(&["hook", "--agent", agent])
+                .stdin(Stdio::piped())
+                .spawn()
+                .unwrap();
+            child
+                .stdin
+                .take()
+                .unwrap()
+                .write_all(input.as_bytes())
+                .unwrap();
+            silent(child.wait_with_output().unwrap());
+        }
+    }
+    assert!(!lamp.running());
+}

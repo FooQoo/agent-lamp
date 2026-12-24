@@ -4,7 +4,7 @@
 
 use serde_json::Value;
 
-use super::{Report, title};
+use super::{Report, field, folder, mcp_or_tool, title};
 
 /// A tool whose hooks send these payloads.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -31,10 +31,6 @@ impl Tool {
 }
 use crate::domain::{Event, Reason, State, Subagent, SubagentStatus};
 
-fn field<'a>(payload: &'a Value, key: &str) -> Option<&'a str> {
-    payload.get(key)?.as_str().filter(|v| !v.is_empty())
-}
-
 pub(super) fn report(tool: Tool, payload: &Value, at: u64) -> Report {
     let name = field(payload, "hook_event_name").unwrap_or_default();
     Report {
@@ -54,7 +50,7 @@ fn event(tool: Tool, payload: &Value, at: u64) -> Option<Event> {
     let mut event = Event {
         source: tool.source().into(),
         session: field(payload, "session_id")?.into(),
-        project: Some(project(field(payload, "cwd").unwrap_or_default())),
+        project: Some(folder(field(payload, "cwd").unwrap_or_default())),
         agent: field(payload, "agent_id").map(Into::into),
         at: Some(at),
         ..Event::default()
@@ -118,21 +114,8 @@ fn state(name: &str, payload: &Value) -> Option<(State, Option<Reason>)> {
     }
 }
 
-/// The tool's name; for an MCP tool, its server.
 fn tool_name(payload: &Value) -> Option<String> {
-    let name = field(payload, "tool_name")?;
-    Some(match name.strip_prefix("mcp__") {
-        Some(rest) => format!("MCP {}", rest.split("__").next().unwrap_or_default()),
-        None => name.to_owned(),
-    })
-}
-
-/// The folder's name. A Claude Code worktree counts as its repository.
-fn project(cwd: &str) -> String {
-    let cwd = cwd.replace('\\', "/");
-    let repository = cwd.split("/.claude/worktrees/").next().unwrap_or_default();
-    let name = repository.rsplit('/').find(|part| !part.is_empty());
-    name.unwrap_or("unknown").to_owned()
+    field(payload, "tool_name").map(mcp_or_tool)
 }
 
 #[cfg(test)]
@@ -223,5 +206,104 @@ mod tests {
         let may = |name: &str| report(Tool::Claude, &payload(name, json!({})), 1).may_start;
         assert!(!may("Interrupt") && !may("SessionEnd"));
         assert!(may("SessionStart") && may("Stop"));
+    }
+
+    #[test]
+    fn every_event_has_its_state() {
+        use Reason::*;
+        use State::*;
+        for (name, extra, expected) in [
+            (
+                "UserPromptSubmit",
+                json!({}),
+                (Working, Some(Thinking), None),
+            ),
+            (
+                "PreToolUse",
+                json!({ "tool_name": "Edit" }),
+                (Working, Some(Tool), Some("Edit")),
+            ),
+            (
+                "PreToolUse",
+                json!({ "tool_name": "ExitPlanMode" }),
+                (Waiting, Some(PlanApproval), None),
+            ),
+            (
+                "PostToolUse",
+                json!({ "tool_name": "Edit" }),
+                (Working, Some(Thinking), None),
+            ),
+            (
+                "PostToolUseFailure",
+                json!({ "tool_name": "Edit" }),
+                (Working, Some(Thinking), None),
+            ),
+            (
+                "PermissionDenied",
+                json!({ "tool_name": "Edit" }),
+                (Working, Some(Thinking), None),
+            ),
+            (
+                "Notification",
+                json!({ "notification_type": "permission_prompt" }),
+                (Waiting, None, None),
+            ),
+            (
+                "Notification",
+                json!({ "notification_type": "elicitation_dialog" }),
+                (Waiting, Some(Input), None),
+            ),
+            (
+                "Notification",
+                json!({ "notification_type": "agent_needs_input" }),
+                (Waiting, Some(Reply), None),
+            ),
+            ("Elicitation", json!({}), (Waiting, Some(Input), None)),
+            ("Stop", json!({}), (Done, None, None)),
+            (
+                "StopFailure",
+                json!({ "error": "rate_limit" }),
+                (Waiting, Some(Error), Some("rate_limit")),
+            ),
+            ("Interrupt", json!({}), (Done, Some(Interrupted), None)),
+            ("SessionEnd", json!({}), (Ended, None, None)),
+        ] {
+            let e = event(super::Tool::Claude, &payload(name, extra), 7).expect(name);
+            let got = (e.state.unwrap(), e.reason, e.detail.as_deref());
+            assert_eq!(got, expected, "{name}");
+            assert_eq!(e.at, Some(7));
+        }
+    }
+
+    #[test]
+    fn events_without_a_card_or_a_session_are_dropped() {
+        assert!(event(Tool::Claude, &payload("SessionStart", json!({})), 1).is_none());
+        assert!(event(Tool::Claude, &payload("PreCompact", json!({})), 1).is_none());
+        assert!(event(Tool::Claude, &json!({ "hook_event_name": "Stop" }), 1).is_none());
+        assert!(event(Tool::Claude, &json!([]), 1).is_none());
+    }
+
+    #[test]
+    fn subagents_start_stop_and_mark_their_events() {
+        let who = json!({ "agent_id": "a", "agent_type": "Plan", "tool_name": "Grep" });
+        let start = event(Tool::Claude, &payload("SubagentStart", who.clone()), 1).unwrap();
+        let running = start.subagent.unwrap();
+        assert_eq!((running.id.as_str(), running.kind.as_str()), ("a", "Plan"));
+        assert_eq!(running.status, SubagentStatus::Running);
+        let stop = event(Tool::Claude, &payload("SubagentStop", who.clone()), 1).unwrap();
+        assert_eq!(stop.subagent.unwrap().status, SubagentStatus::Stopped);
+        let inside = event(Tool::Claude, &payload("PreToolUse", who), 1).unwrap();
+        assert_eq!(inside.agent.as_deref(), Some("a"));
+    }
+
+    #[test]
+    fn a_name_the_user_chose_comes_with_the_payload() {
+        let named = payload("Stop", json!({ "session_title": "Mine" }));
+        assert_eq!(
+            event(Tool::Claude, &named, 1).unwrap().title.as_deref(),
+            Some("Mine")
+        );
+        let frequent = payload("PreToolUse", json!({ "session_title": "Mine" }));
+        assert_eq!(event(Tool::Claude, &frequent, 1).unwrap().title, None);
     }
 }

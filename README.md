@@ -2,7 +2,7 @@
 
 # Agent Lamp
 
-A board you can read from across the room. It shows which Claude Code and Codex sessions are working, which wait for you, and which are done. Leave it open on a second screen, an iPad, or a phone.
+A board you can read from across the room. It shows which Claude Code, Codex, and Antigravity sessions are working, which wait for you, and which are done. Leave it open on a second screen, an iPad, or a phone.
 
 [日本語](README.ja.md)
 
@@ -18,7 +18,7 @@ The board uses the language of the device that shows it: English or Japanese.
 
 ## Install
 
-Agent Lamp is a plugin for Claude Code and Codex on macOS (Apple silicon and Intel). It is not released yet; see [Development](#development) to run it from this repository.
+Agent Lamp is a plugin for Claude Code, Codex, and Antigravity (`agy`) on macOS (Apple silicon and Intel). It is not released yet; see [Development](#development) to run it from this repository.
 
 You do not edit any settings by hand. At the first session, the plugin downloads the program for your Mac in the background and checks it against the checksum in the plugin. The board starts by itself when a session does something, and stops after 30 minutes with no cards and no open page.
 
@@ -30,7 +30,17 @@ You do not edit any settings by hand. At the first session, the plugin downloads
 
 You can also ask in words, such as “open Agent Lamp”; in Codex, that is the way. Codex runs a plugin's hooks only after you trust them: run `/hooks` once after you install or update the plugin.
 
-Both tools share one board, and each card says which tool it belongs to. Install the plugin in one of them or in both.
+All tools share one board, and each card says which tool it belongs to. Install the plugin in any of them.
+
+### Antigravity
+
+Antigravity's hooks do not tell when it waits for your approval; the status line of its command line does. After you install the plugin, enter this once in `agy`:
+
+```text
+/statusline sh ~/.gemini/config/plugins/agent-lamp/scripts/agent-lamp status-line --agent agy
+```
+
+It replaces the status line with the model and the context used. Without it, cards still show working, questions, and done, but not approvals, and a turn you cancel stays on the board as working. The Antigravity app has no status line, so the same holds there.
 
 After you install or change the plugin, start a new session or run `/reload-plugins` in the open ones.
 
@@ -74,10 +84,14 @@ Content-Type: application/json
 ## Development
 
 ```sh
-cargo test
+cargo test                                        # rules, hooks, server, and the plugin's scripts
+node --test web/test/*.mjs                        # the page's logic
+pnpm --dir e2e install && pnpm --dir e2e test     # hooks to screen, in Chromium and in WebKit as an iPad
 cargo clippy --all-targets -- -D warnings
 claude plugin validate plugins/agent-lamp
 ```
+
+In `e2e/`, every test starts its own board and feeds it through the real hook command, so tests run side by side and never touch the board you use. Do not wait for fixed times there: wait for what the page shows, and move its clock with `page.clock`.
 
 Run the plugin from this repository with your own build. The other home and port keep it apart from the board you use:
 

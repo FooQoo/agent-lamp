@@ -58,6 +58,23 @@ impl Why {
     fn is_unknown(&self) -> bool {
         self.reason.is_none() && self.detail.is_none()
     }
+
+    /// A tool that was about to run waits for permission, and runs once it has it.
+    fn or_from(self, before: &Status, state: State) -> Why {
+        let reason = match (before.why.reason, state) {
+            _ if !self.is_unknown() || before.state == state => return self,
+            (Some(Reason::Tool), State::Waiting) => Reason::Permission,
+            (Some(Reason::Permission), State::Working) => Reason::Tool,
+            (_, State::Working) => Reason::Thinking,
+            _ => return self,
+        };
+        let named = matches!(reason, Reason::Tool | Reason::Permission);
+        Why {
+            reason: Some(reason),
+            detail: before.why.detail.clone().filter(|_| named),
+            agent: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -179,6 +196,7 @@ impl Board {
         if state == State::Waiting && why.is_unknown() && card.status.state == state {
             return true;
         }
+        let why = why.or_from(&card.status, state);
         if at >= card.last_at {
             let before = card
                 .interrupted
@@ -550,5 +568,150 @@ mod tests {
         let b = board(&[e]);
         let title = b.cards.values().next().unwrap().title.clone().unwrap();
         assert_eq!(title.chars().count(), 100);
+    }
+
+    fn why(board: &Board) -> (Option<Reason>, Option<String>) {
+        let why = &board.cards.values().next().expect("a card").status.why;
+        (why.reason, why.detail.clone())
+    }
+
+    fn because(state: State, reason: Option<Reason>, detail: Option<&str>, at: u64) -> Event {
+        Event {
+            reason,
+            detail: detail.map(Into::into),
+            ..event(state, "", at)
+        }
+    }
+
+    #[test]
+    fn a_tool_that_waits_for_permission_runs_once_it_has_it() {
+        let mut b = board(&[
+            because(State::Working, Some(Reason::Tool), Some("Bash"), 1),
+            because(State::Waiting, None, None, 2),
+        ]);
+        assert_eq!(why(&b), (Some(Reason::Permission), Some("Bash".into())));
+        b.apply(&because(State::Working, None, None, 3), 0);
+        assert_eq!(why(&b), (Some(Reason::Tool), Some("Bash".into())));
+    }
+
+    #[test]
+    fn work_that_follows_an_answered_question_is_thinking() {
+        let b = board(&[
+            because(State::Waiting, Some(Reason::Question), None, 1),
+            because(State::Working, None, None, 2),
+        ]);
+        assert_eq!(why(&b), (Some(Reason::Thinking), None));
+    }
+
+    #[test]
+    fn a_bare_notice_keeps_the_question_on_the_card() {
+        let b = board(&[
+            because(State::Waiting, Some(Reason::Question), None, 1),
+            because(State::Waiting, None, None, 2),
+        ]);
+        assert_eq!(why(&b).0, Some(Reason::Question));
+    }
+
+    #[test]
+    fn events_without_a_source_a_session_or_news_are_refused() {
+        let mut b = Board::default();
+        let whole = event(State::Working, "", 1);
+        for broken in [
+            Event {
+                source: " ".into(),
+                ..whole.clone()
+            },
+            Event {
+                session: "".into(),
+                ..whole.clone()
+            },
+            Event {
+                state: None,
+                ..whole.clone()
+            },
+        ] {
+            assert!(!b.apply(&broken, 0));
+        }
+        assert!(b.is_empty());
+    }
+
+    #[test]
+    fn an_event_without_a_time_happens_now() {
+        let mut b = Board::default();
+        let e = Event {
+            at: None,
+            ..event(State::Working, "", 0)
+        };
+        b.apply(&e, 77);
+        assert_eq!(shown(&b).2, 77);
+    }
+
+    #[test]
+    fn the_same_session_id_in_two_tools_makes_two_cards() {
+        let other = Event {
+            source: "codex".into(),
+            ..event(State::Working, "", 1)
+        };
+        let b = board(&[event(State::Working, "", 1), other]);
+        assert_eq!(b.cards.len(), 2);
+    }
+
+    #[test]
+    fn the_last_known_name_and_folder_stay() {
+        let named = Event {
+            title: Some("Chat".into()),
+            ..event(State::Working, "", 1)
+        };
+        let bare = Event {
+            project: None,
+            ..event(State::Done, "", 2)
+        };
+        let b = board(&[named, bare]);
+        let card = b.cards.values().next().unwrap();
+        assert_eq!(
+            (card.title.as_deref(), card.project.as_str()),
+            (Some("Chat"), "app")
+        );
+    }
+
+    #[test]
+    fn a_stopped_subagent_that_is_resumed_runs_again() {
+        let b = board(&[
+            sub("a", SubagentStatus::Running, 1),
+            sub("a", SubagentStatus::Stopped, 2),
+            sub("a", SubagentStatus::Running, 3),
+        ]);
+        assert_eq!(shown(&b).3, 1);
+    }
+
+    #[test]
+    fn a_page_gets_what_it_shows_and_no_subagent_ids() {
+        let b = board(&[
+            because(State::Working, Some(Reason::Tool), Some("Bash"), 5),
+            sub("secret-id", SubagentStatus::Running, 6),
+        ]);
+        let shown = serde_json::to_value(b.snapshot(9)).unwrap();
+        assert_eq!(
+            shown,
+            serde_json::json!({ "now": 9, "sessions": [{
+                "source": "claude-code", "session": "s", "project": "app", "title": null,
+                "state": "working", "reason": "tool", "detail": "Bash", "agent": null,
+                "since": 5, "startedAt": 5, "subagents": [{ "type": "Explore", "since": 6 }],
+            }] })
+        );
+    }
+
+    #[test]
+    fn a_replacing_server_reads_back_the_whole_board() {
+        let b = board(&[
+            event(State::Done, "end", 2),
+            sub("a", SubagentStatus::Running, 3),
+            inside("a", State::Waiting, "Write", 4),
+        ]);
+        let saved = serde_json::to_string(&b).unwrap();
+        let mut read: Board = serde_json::from_str(&saved).unwrap();
+        assert_eq!(shown(&read), shown(&b));
+        read.apply(&inside("a", State::Working, "", 5), 0);
+        assert_eq!(shown(&read).0, State::Done);
     }
 }

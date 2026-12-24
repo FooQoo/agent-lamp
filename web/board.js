@@ -53,7 +53,7 @@ const WORDS = {
     disconnected: 'サーバーに接続できません（再接続を試みています）',
   },
 };
-const SOURCE = { 'claude-code': 'Claude', codex: 'Codex' };
+const SOURCE = { 'claude-code': 'Claude', codex: 'Codex', antigravity: 'Agy' };
 let data = { sessions: [] };
 let offset = 0; // server clock - local clock
 const params = new URLSearchParams(location.search);
@@ -117,8 +117,11 @@ function press(target) {
   const next = Object.fromEntries(data.sessions.filter((s) => isClosed(s) || idOf(s) === id).map((s) => [idOf(s), stamp(s)]));
   setClosed(next);
 }
-// While a button is held the board is not redrawn, so the button stays under the finger.
+// While a button is held, or a card melts away, the board is not redrawn: every button
+// stays where the finger expects it, also for quick presses one after another.
 let held = null;
+let released = [];
+let settle;
 const buttonAt = (x, y) => document.elementFromPoint(x, y)?.closest('.close, #hidden');
 function letGo() {
   held?.classList.remove('pressed');
@@ -126,19 +129,29 @@ function letGo() {
 }
 document.addEventListener('pointerdown', (e) => {
   const button = e.target.closest('.close, #hidden');
-  if (!button || e.button !== 0 || held) return;
+  if (!button || e.button !== 0 || held || released.includes(button)) return;
   held = button;
   button.classList.add('pressed');
 });
 document.addEventListener('pointerup', (e) => {
   const button = held;
-  if (!button || button.dataset.done) return;
-  if (buttonAt(e.clientX, e.clientY) !== button) return letGo(); // slid off: changed their mind
-  button.dataset.done = '1';
+  if (!button) return;
+  held = null;
+  if (buttonAt(e.clientX, e.clientY) !== button) return button.classList.remove('pressed'); // slid off: changed their mind
+  released.push(button);
   // A quick tap still shows the glass before the card goes.
   setTimeout(() => button.closest('.card')?.classList.add('leaving'), 120);
-  setTimeout(() => { delete button.dataset.done; letGo(); press(button); }, 380);
+  clearTimeout(settle);
+  settle = setTimeout(finishPresses, 380);
 });
+function finishPresses() {
+  // Another button is down: it finishes them all when it is let go.
+  if (held) { settle = setTimeout(finishPresses, 100); return; }
+  const pressed = released;
+  released = [];
+  pressed.forEach(press);
+  pressed.forEach((button) => button.classList.remove('pressed'));
+}
 document.addEventListener('pointercancel', letGo);
 window.addEventListener('blur', letGo);
 document.addEventListener('click', (e) => { if (e.detail === 0) press(e.target); }); // keyboard
@@ -182,7 +195,7 @@ function card(s) {
 }
 
 function render() {
-  if (held) return;
+  if (held || released.length) return;
   const all = data.sessions.filter((s) => !isClosed(s));
   const hiddenCount = data.sessions.length - all.length;
   $('hidden').hidden = hiddenCount === 0;
@@ -245,6 +258,11 @@ function fit(el) {
   el.style.fontSize = `${Math.max(11, Math.min(small, 60))}px`;
   const box = el.querySelector('.name');
   const name = box.firstElementChild;
+  // In a very small card the name matters most: drop the last line, then the rest.
+  for (const level of ['tight', 'tiny']) {
+    if (box.clientHeight >= 16) break;
+    el.classList.add(level);
+  }
   const key = `${name.textContent}|${box.clientWidth}|${box.clientHeight}`;
   let size = nameSizes.get(key);
   if (!size) {

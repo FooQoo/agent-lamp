@@ -131,12 +131,43 @@ pub(super) fn page(settings: &Settings, token: &str, accept_language: &str) -> S
 
 #[cfg(test)]
 mod tests {
-    use super::words;
+    use super::*;
 
     #[test]
     fn the_first_language_we_have_is_used() {
         assert_eq!(words("fr-FR, ja-JP;q=0.9, en;q=0.8").lang, "ja");
         assert_eq!(words("en-US,ja;q=0.5").lang, "en");
         assert_eq!(words("").lang, "en");
+    }
+
+    fn settings(lan: bool) -> Settings {
+        Settings {
+            port: 4000,
+            lan,
+            data_dir: "/nonexistent".into(),
+        }
+    }
+
+    #[test]
+    fn a_token_is_made_once_and_bad_ones_are_replaced() {
+        let dir = std::env::temp_dir().join(format!("agent-lamp-token-{}", std::process::id()));
+        let first = load_or_create_token(&dir).unwrap();
+        assert_eq!(first.len(), 32);
+        assert_eq!(load_or_create_token(&dir).unwrap(), first);
+        let kept = "AbC_-0123456789x";
+        std::fs::write(dir.join("token"), format!("{kept}\n")).unwrap();
+        assert_eq!(load_or_create_token(&dir).unwrap(), kept);
+        for bad in ["short", "", "0123456789abcdef&x=<script>"] {
+            std::fs::write(dir.join("token"), bad).unwrap();
+            assert_ne!(load_or_create_token(&dir).unwrap(), bad);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_token_is_not_shown_while_the_network_board_is_off() {
+        let page = page(&settings(false), "sixteen-letters!", "ja");
+        assert!(!page.contains("sixteen-letters!") && !page.contains("<svg"));
+        assert!(page.contains("lang=\"ja\""));
     }
 }

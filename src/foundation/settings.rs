@@ -96,4 +96,58 @@ mod tests {
         assert_eq!(settings.port, DEFAULT_PORT);
         assert!(!Settings::from_env(&|n| (n == "HOME").then(|| "/nonexistent".into())).lan);
     }
+
+    fn with(pairs: &[(&str, &str)]) -> Settings {
+        let pairs: Vec<(String, String)> = pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        Settings::from_env(&|name| {
+            pairs
+                .iter()
+                .find(|(k, _)| k == name)
+                .map(|(_, v)| v.clone())
+        })
+    }
+
+    #[test]
+    fn unusable_ports_fall_back_to_the_default() {
+        for bad in ["", "0", "65535", "70000", "x"] {
+            assert_eq!(
+                with(&[("AGENT_LAMP_PORT", bad)]).port,
+                DEFAULT_PORT,
+                "{bad}"
+            );
+        }
+        let settings = with(&[("AGENT_LAMP_PORT", " 4000 ")]);
+        assert_eq!((settings.port, settings.lan_port()), (4000, 4001));
+    }
+
+    #[test]
+    fn the_network_choice_is_remembered_for_commands_without_options() {
+        let dir = std::env::temp_dir().join(format!("agent-lamp-settings-{}", std::process::id()));
+        let home = dir.to_str().unwrap();
+        let on = with(&[
+            ("AGENT_LAMP_HOME", home),
+            ("CLAUDE_PLUGIN_OPTION_LAN_BOARD", "true"),
+        ]);
+        on.remember_lan();
+        assert!(with(&[("AGENT_LAMP_HOME", home)]).lan);
+        assert!(
+            !with(&[
+                ("AGENT_LAMP_HOME", home),
+                ("CLAUDE_PLUGIN_OPTION_LAN_BOARD", "false")
+            ])
+            .lan
+        );
+        assert!(
+            with(&[
+                ("AGENT_LAMP_HOME", home),
+                ("AGENT_LAMP_LAN", "1"),
+                ("CLAUDE_PLUGIN_OPTION_LAN_BOARD", "false")
+            ])
+            .lan
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

@@ -46,3 +46,16 @@ async fn with_token(
 fn same(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && a.iter().zip(b).fold(0, |diff, (x, y)| diff | (x ^ y)) == 0
 }
+
+#[cfg(test)]
+mod tests {
+    use super::same;
+
+    #[test]
+    fn only_the_whole_token_is_the_same() {
+        assert!(same(b"token", b"token"));
+        for other in [&b""[..], b"tok", b"tokem", b"token2"] {
+            assert!(!same(other, b"token"));
+        }
+    }
+}

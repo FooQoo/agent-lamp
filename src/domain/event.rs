@@ -64,3 +64,25 @@ pub enum SubagentStatus {
     Running,
     Stopped,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_small_event_is_enough() {
+        let text =
+            r#"{"source":"x","session":"1","state":"waiting","reason":"plan_approval","later":1}"#;
+        let e: Event = serde_json::from_str(text).unwrap();
+        assert_eq!(
+            (e.state, e.reason),
+            (Some(State::Waiting), Some(Reason::PlanApproval))
+        );
+        assert_eq!((e.project, e.at), (None, None));
+    }
+
+    #[test]
+    fn states_that_do_not_exist_are_refused() {
+        assert!(serde_json::from_str::<Event>(r#"{"state":"sleeping"}"#).is_err());
+    }
+}

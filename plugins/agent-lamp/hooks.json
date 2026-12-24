@@ -1,0 +1,49 @@
+{
+  "agent-lamp": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "sh ./scripts/agy-hook",
+        "timeout": 10
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "sh ./scripts/agy-hook",
+        "timeout": 10
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "sh ./scripts/agy-hook",
+        "timeout": 10
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh ./scripts/agy-hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh ./scripts/agy-hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

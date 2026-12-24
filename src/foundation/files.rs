@@ -39,3 +39,43 @@ fn create_parent(path: &Path) -> io::Result<()> {
         None => Ok(()),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn folder(name: &str) -> std::path::PathBuf {
+        std::env::temp_dir().join(format!("agent-lamp-{name}-{}", std::process::id()))
+    }
+
+    #[test]
+    fn a_written_file_is_whole_and_leaves_nothing_else() {
+        let dir = folder("files");
+        let path = dir.join("deep/token");
+        write(&path, b"one").unwrap();
+        write(&path, b"two").unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), b"two");
+        assert_eq!(
+            std::fs::read_dir(path.parent().unwrap()).unwrap().count(),
+            1
+        );
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&path).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_lock_is_held_until_it_is_dropped() {
+        let dir = folder("lock");
+        let path = dir.join("start.lock");
+        let held = try_lock(&path).unwrap();
+        assert!(try_lock(&path).is_none());
+        drop(held);
+        assert!(try_lock(&path).is_some());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

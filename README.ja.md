@@ -2,7 +2,7 @@
 
 # Agent Lamp
 
-離れたところから読めるボードです。Claude CodeとCodexの、どのセッションが作業中で、どれがあなたを待っていて、どれが終わったかが分かります。2台目の画面、iPad、スマートフォンに出したままにして使います。
+離れたところから読めるボードです。Claude Code、Codex、Antigravityの、どのセッションが作業中で、どれがあなたを待っていて、どれが終わったかが分かります。2台目の画面、iPad、スマートフォンに出したままにして使います。
 
 [English](README.md)
 
@@ -18,7 +18,7 @@
 
 ## インストール
 
-macOS（Apple SiliconとIntel）向けの、Claude CodeとCodexのプラグインです。まだ公開していません。このリポジトリから動かす方法は[開発](#開発)を見てください。
+macOS（Apple SiliconとIntel）向けの、Claude Code、Codex、Antigravity（`agy`）のプラグインです。まだ公開していません。このリポジトリから動かす方法は[開発](#開発)を見てください。
 
 設定ファイルを手で編集する必要はありません。最初のセッションで、お使いのMacに合うプログラムを裏でダウンロードし、プラグインに書かれたチェックサムと照合します。ボードはセッションが動くと自動で立ち上がり、カードも開いている画面もない状態が30分続くと止まります。
 
@@ -30,7 +30,17 @@ macOS（Apple SiliconとIntel）向けの、Claude CodeとCodexのプラグイ�
 
 「Agent Lampを開いて」のように言葉でも頼めます。Codexではこの方法を使います。Codexは、信頼したプラグインのhookだけを動かします。入れたあとと更新したあとに、一度 `/hooks` で信頼してください。
 
-どちらのツールも同じボードを使い、カードにはどのツールのものかが出ます。片方だけに入れても、両方に入れてもかまいません。
+どのツールも同じボードを使い、カードにはどのツールのものかが出ます。1つだけに入れても、全部に入れてもかまいません。
+
+### Antigravity
+
+Antigravityのhookだけでは、許可を待っていることが分かりません。コマンドライン版のステータス行には出るので、プラグインを入れたあと、`agy` で一度だけ次を入力してください。
+
+```text
+/statusline sh ~/.gemini/config/plugins/agent-lamp/scripts/agent-lamp status-line --agent agy
+```
+
+ステータス行には、代わりにモデル名とコンテキストの使用率が出ます。設定しない場合も、作業中、質問、完了は出ますが、許可待ちは出ず、途中で取り消した作業は「作業中」のまま残ります。Antigravityのアプリ版にはステータス行がないため、同じ制限があります。
 
 プラグインを入れたり設定を変えたりしたあとは、新しいセッションを始めるか、開いているセッションで `/reload-plugins` を実行してください。
 
@@ -59,7 +69,9 @@ Macでは、ブラウザのアドレスバーやメニューから、ボード�
 ## 開発
 
 ```sh
-cargo test
+cargo test                                        # ルール、hook、サーバー、プラグインのスクリプト
+node --test web/test/*.mjs                        # 画面のロジック
+pnpm --dir e2e install && pnpm --dir e2e test     # hookから画面まで。ChromiumとiPadのWebKit
 cargo clippy --all-targets -- -D warnings
 claude plugin validate plugins/agent-lamp
 ```

@@ -23,4 +23,9 @@ mod tests {
         assert!(text.contains("`sh \"/a b/agent-lamp\" open --pair`"));
         assert!(!text.contains('{'));
     }
+
+    #[test]
+    fn without_a_launcher_the_plain_command_is_named() {
+        assert!(render(None).contains("`agent-lamp open`"));
+    }
 }
