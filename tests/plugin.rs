@@ -184,8 +184,8 @@ mod fetching {
     #[test]
     fn a_new_session_fetches_then_reports_itself() {
         let plugin = Plugin::new("session");
-        let output = plugin.run("session-start", &[], "{\"payload\":1}");
-        assert_eq!(out(&output), "ran hook --agent claude\n");
+        let output = plugin.run("session-start", &["codex"], "{\"payload\":1}");
+        assert_eq!(out(&output), "ran hook --agent codex\n");
         let got = std::fs::read_to_string(plugin.home().join("got")).unwrap();
         assert_eq!(got, "{\"payload\":1}");
     }
@@ -216,10 +216,12 @@ fn a_hook_without_the_program_is_silent_and_succeeds() {
 }
 
 #[test]
-fn the_manifest_is_at_the_version_of_the_program() {
+fn every_manifest_is_at_the_version_of_the_program() {
     let version = env!("CARGO_PKG_VERSION");
-    let path = "plugins/agent-lamp/.claude-plugin/plugin.json";
-    assert_eq!(json(path)["version"], version);
+    for tool in ["claude", "codex"] {
+        let path = format!("plugins/agent-lamp/.{tool}-plugin/plugin.json");
+        assert_eq!(json(&path)["version"], version, "{path}");
+    }
     let conf =
         std::fs::read_to_string(repository().join("plugins/agent-lamp/release.conf")).unwrap();
     assert!(
@@ -251,14 +253,19 @@ fn commands(value: &Value, found: &mut Vec<(String, bool)>) {
 
 #[test]
 fn every_hook_runs_a_script_that_exists() {
-    let mut found = Vec::new();
-    commands(&json("plugins/agent-lamp/hooks/hooks.json"), &mut found);
-    assert!(found.len() >= 5);
-    for (command, _) in found {
-        let script = command.split("/scripts/").nth(1).expect(&command);
-        let script = script.split(' ').next().unwrap();
-        let scripts = repository().join("plugins/agent-lamp/scripts");
-        assert!(scripts.join(script).exists(), "{command}");
+    for file in ["hooks.json", "codex.json"] {
+        let mut found = Vec::new();
+        commands(
+            &json(&format!("plugins/agent-lamp/hooks/{file}")),
+            &mut found,
+        );
+        assert!(found.len() >= 5, "{file}");
+        for (command, _) in found {
+            let script = command.split("/scripts/").nth(1).expect(&command);
+            let script = script.split(['"', ' ']).next().unwrap();
+            let scripts = repository().join("plugins/agent-lamp/scripts");
+            assert!(scripts.join(script).exists(), "{command}");
+        }
     }
 }
 

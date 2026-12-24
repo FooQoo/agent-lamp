@@ -267,9 +267,35 @@ fn an_unused_server_stops_by_itself() {
 }
 
 #[test]
+fn chats_of_two_agents_share_the_board() {
+    let lamp = Lamp::new();
+    std::fs::create_dir_all(&lamp.home).unwrap();
+    let index = r#"{"id":"same","thread_name":"Search"}"#;
+    std::fs::write(lamp.home.join("session_index.jsonl"), index).unwrap();
+    for agent in ["claude", "codex"] {
+        let mut command = lamp.command(&["hook", "--agent", agent]);
+        command.env("CODEX_HOME", &lamp.home).stdin(Stdio::piped());
+        let mut child = command.spawn().unwrap();
+        let body = payload("PermissionRequest", "same").to_string();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(body.as_bytes())
+            .unwrap();
+        silent(child.wait_with_output().unwrap());
+    }
+    let cards = lamp.cards();
+    let part = |key: &str| cards.iter().map(|c| c[key].clone()).collect::<Vec<_>>();
+    assert_eq!(part("source"), ["claude-code", "codex"]);
+    assert_eq!(part("title"), [Value::Null, json!("Search")]);
+    assert_eq!(part("reason"), ["permission", "permission"]);
+}
+
+#[test]
 fn broken_input_never_reaches_the_agent() {
     let lamp = Lamp::new();
-    for agent in ["claude", "unknown"] {
+    for agent in ["claude", "codex", "unknown"] {
         for input in ["", "not json", "[]", "{\"hook_event_name\":5}"] {
             let mut child = lamp
                 .command(&["hook", "--agent", agent])

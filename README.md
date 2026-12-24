@@ -2,11 +2,11 @@
 
 # Agent Lamp
 
-A board you can read from across the room. It shows which Claude Code sessions are working, which wait for you, and which are done. Leave it open on a second screen, an iPad, or a phone.
+A board you can read from across the room. It shows which Claude Code and Codex sessions are working, which wait for you, and which are done. Leave it open on a second screen, an iPad, or a phone.
 
 [日本語](README.ja.md)
 
-- **Yellow**: waiting for you, with the reason: a permission, a question, or a plan to approve.
+- **Yellow**: waiting for you, to allow a tool or to reply.
 - **Green**: done.
 - **Dark blue**: working, with the current tool and the subagents that are running.
 
@@ -18,7 +18,7 @@ The board uses the language of the device that shows it: English or Japanese.
 
 ## Install
 
-Agent Lamp is a Claude Code plugin for macOS (Apple silicon and Intel). It is not released yet; see [Development](#development) to run it from this repository.
+Agent Lamp is a plugin for Claude Code and Codex on macOS (Apple silicon and Intel). It is not released yet; see [Development](#development) to run it from this repository.
 
 You do not edit any settings by hand. At the first session, the plugin downloads the program for your Mac in the background and checks it against the checksum in the plugin. The board starts by itself when a session does something, and stops after 30 minutes with no cards and no open page.
 
@@ -28,13 +28,15 @@ You do not edit any settings by hand. At the first session, the plugin downloads
 | `/agent-lamp:board qr` | Shows a QR code to open the board on an iPad or phone |
 | `/agent-lamp:board stop` | Stops the board until you open it again |
 
-You can also ask in words, such as “open Agent Lamp”.
+You can also ask in words, such as “open Agent Lamp”; in Codex, that is the way. Codex runs a plugin's hooks only after you trust them: run `/hooks` once after you install or update the plugin.
+
+Both tools share one board. Its cards show only what both can tell, so they mean the same for each; when both are on the board, a card says which tool it belongs to. One difference remains: Codex does not tell when an error ended a turn, so such a chat stays on the board as working.
 
 After you install or change the plugin, start a new session or run `/reload-plugins` in the open ones.
 
 ## Show it on an iPad or phone
 
-1. Run `/plugin configure agent-lamp@agent-lamp`, turn on **Show on home network**, and start a new session.
+1. In Claude Code, run `/plugin configure agent-lamp@agent-lamp`, turn on **Show on home network**, and start a new session. If you use only Codex, run `echo 1 > ~/.config/agent-lamp/lan` and restart the board.
 2. Run `/agent-lamp:board qr` and scan the code. The device has to be on the same Wi-Fi.
 3. In Safari, choose **Share** → **Add to Home Screen** to open it full screen, and set **Auto-Lock** to **Never**.
 
@@ -44,7 +46,7 @@ On this Mac, the board can also be installed as an app from the browser's addres
 
 ## Uninstall
 
-Stop the board and remove the plugin. The program, the private link's token, and the logs stay in `~/.config/agent-lamp`; delete that folder to remove everything.
+Stop the board and remove the plugin. The program, the private link's token, and the logs stay in `~/.config/agent-lamp`, because both tools share them; delete that folder to remove everything.
 
 ## Privacy
 
@@ -65,7 +67,7 @@ Content-Type: application/json
 ```
 
 - `state`: `working`, `waiting`, `done`, or `ended`, which removes the card.
-- `reason` (optional): `thinking`, `tool`, `permission`, `question`, `plan_approval`, `input`, `reply`, `error`, or `interrupted`. `detail` is the tool or the error code.
+- `reason` (optional): `thinking`, `tool`, `permission`, `reply`, or `interrupted`. `detail` is the tool.
 - `at` (optional): Unix milliseconds. Events that arrive late are put in order by it.
 - A subagent: `"subagent": {"id": "a1", "type": "Explore", "status": "running"}`, later `"stopped"`. Events from inside it carry `"agent": "a1"`.
 
@@ -100,5 +102,7 @@ A module uses only the layers below it, and `tests/module_directions.rs` checks 
 | Foundation | `foundation`: settings, clock, files, the local HTTP client |
 
 The plugin's skill is only an entry: it runs `agent-lamp skills`, and the instructions are in `src/skills/main.md`.
+
+To add an agent, implement the `Agent` trait in `src/agent/contract.rs`: translate its hooks into the common signals. Then list it in `ALL`, give the contract test in `src/agent/mod.rs` a sample of each signal, and add its hooks and manifest to the plugin. A signal belongs in the contract only if every agent can tell it.
 
 To add a language, add it to `WORDS` in `web/board.js` and `src/server/pairing.rs`.

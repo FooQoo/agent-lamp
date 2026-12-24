@@ -7,4 +7,6 @@ allowed-tools: Bash(sh *agent-lamp*)
 
 !`sh "${CLAUDE_PLUGIN_ROOT}/scripts/agent-lamp" skills`
 
+If the instructions are not shown above, run `sh <plugin>/scripts/agent-lamp skills` and follow its output. `<plugin>` is the absolute path of the folder two levels above this file's folder.
+
 What the user asked for: $ARGUMENTS

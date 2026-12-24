@@ -20,7 +20,7 @@ pub(super) fn run(settings: &Settings, clear: bool) -> ExitCode {
                 reason: &str,
                 detail: &str,
                 minutes: u64| {
-        json!({ "source": "claude-code", "session": format!("demo-{id}"), "project": project, "title": title,
+        json!({ "source": if id == "3" { "codex" } else { "claude-code" }, "session": format!("demo-{id}"), "project": project, "title": title,
                 "state": if clear { "ended" } else { state }, "reason": Some(reason).filter(|r| !r.is_empty()), "detail": detail,
                 "at": if clear { now } else { now - minutes * 60_000 } })
     };
@@ -35,15 +35,7 @@ pub(super) fn run(settings: &Settings, clear: bool) -> ExitCode {
             1,
         ),
         card("2", "blog", "Draft the article", "done", "", "", 3),
-        card(
-            "3",
-            "api",
-            "Make search faster",
-            "waiting",
-            "question",
-            "",
-            9,
-        ),
+        card("3", "api", "Make search faster", "waiting", "reply", "", 9),
         card("4", "app", "Add tests", "working", "tool", "Edit", 4),
     ];
     if !clear {

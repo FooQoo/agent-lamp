@@ -44,10 +44,10 @@ export class Lamp {
     this.run(['stop']);
   }
 
-  /** What Claude Code does: runs the hook command with a payload on its input. */
-  hook(event: string, session: string, more: Payload = {}, { env = {} }: { env?: Env } = {}): void {
+  /** What Claude Code or Codex does: runs the hook command with a payload on its input. */
+  hook(event: string, session: string, more: Payload = {}, { agent = 'claude', env = {} }: { agent?: string; env?: Env } = {}): void {
     const payload = { hook_event_name: event, session_id: session, cwd: '/work/shop', session_title: session, ...more };
-    this.run(['hook', '--agent', 'claude'], JSON.stringify(payload), env);
+    this.run(['hook', '--agent', agent], JSON.stringify(payload), env);
   }
 
   /** Several hooks at the same moment, as busy sessions run them. */

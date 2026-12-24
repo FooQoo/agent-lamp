@@ -597,7 +597,7 @@ mod tests {
     #[test]
     fn work_that_follows_an_answered_question_is_thinking() {
         let b = board(&[
-            because(State::Waiting, Some(Reason::Question), None, 1),
+            because(State::Waiting, Some(Reason::Reply), None, 1),
             because(State::Working, None, None, 2),
         ]);
         assert_eq!(why(&b), (Some(Reason::Thinking), None));
@@ -606,10 +606,10 @@ mod tests {
     #[test]
     fn a_bare_notice_keeps_the_question_on_the_card() {
         let b = board(&[
-            because(State::Waiting, Some(Reason::Question), None, 1),
+            because(State::Waiting, Some(Reason::Reply), None, 1),
             because(State::Waiting, None, None, 2),
         ]);
-        assert_eq!(why(&b).0, Some(Reason::Question));
+        assert_eq!(why(&b).0, Some(Reason::Reply));
     }
 
     #[test]

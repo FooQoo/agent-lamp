@@ -1,0 +1,21 @@
+{
+  "name": "agent-lamp",
+  "version": "0.9.0",
+  "description": "A glanceable board that shows which coding agent sessions are working, waiting for you, or done.",
+  "author": {
+    "name": "FooQoo"
+  },
+  "license": "MIT",
+  "skills": "./skills/",
+  "hooks": "./hooks/codex.json",
+  "interface": {
+    "displayName": "Agent Lamp",
+    "shortDescription": "See which chats need you",
+    "longDescription": "A glanceable board that shows which coding agent sessions are working, waiting for you, or done.",
+    "developerName": "FooQoo",
+    "category": "Productivity",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "brandColor": "#FFC400"
+  }
+}

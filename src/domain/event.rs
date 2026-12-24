@@ -13,7 +13,7 @@ pub struct Event {
     pub state: Option<State>,
     /// Why it is in this state. A page puts it into words in its own language.
     pub reason: Option<Reason>,
-    /// A name that goes with the reason, such as a tool or an error code. Never
+    /// A name that goes with the reason, such as a tool. Never
     /// conversation text or tool input.
     pub detail: Option<String>,
     /// A subagent that started or stopped.
@@ -41,12 +41,15 @@ pub enum Reason {
     Tool,
     /// Asks to use the tool in `detail`.
     Permission,
-    Question,
-    PlanApproval,
-    Input,
+    /// Waits for an answer or a decision. The aliases are finer reasons of
+    /// earlier versions.
+    #[serde(
+        alias = "question",
+        alias = "plan_approval",
+        alias = "input",
+        alias = "error"
+    )]
     Reply,
-    /// Stopped by the error in `detail`.
-    Error,
     Interrupted,
 }
 
@@ -71,12 +74,11 @@ mod tests {
 
     #[test]
     fn a_small_event_is_enough() {
-        let text =
-            r#"{"source":"x","session":"1","state":"waiting","reason":"plan_approval","later":1}"#;
+        let text = r#"{"source":"x","session":"1","state":"waiting","reason":"reply","later":1}"#;
         let e: Event = serde_json::from_str(text).unwrap();
         assert_eq!(
             (e.state, e.reason),
-            (Some(State::Waiting), Some(Reason::PlanApproval))
+            (Some(State::Waiting), Some(Reason::Reply))
         );
         assert_eq!((e.project, e.at), (None, None));
     }
@@ -84,5 +86,16 @@ mod tests {
     #[test]
     fn states_that_do_not_exist_are_refused() {
         assert!(serde_json::from_str::<Event>(r#"{"state":"sleeping"}"#).is_err());
+    }
+
+    #[test]
+    fn reasons_of_earlier_versions_need_a_reply() {
+        for old in ["question", "plan_approval", "input", "error"] {
+            let text = format!(r#"{{"state":"waiting","reason":"{old}"}}"#);
+            assert_eq!(
+                serde_json::from_str::<Event>(&text).unwrap().reason,
+                Some(Reason::Reply)
+            );
+        }
     }
 }

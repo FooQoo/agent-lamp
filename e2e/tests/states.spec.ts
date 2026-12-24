@@ -30,14 +30,34 @@ test('a chat works, waits, goes on, finishes, and leaves while the page is open'
   await expect(page.getByText('No sessions')).toBeVisible();
 });
 
+for (const [agent, ask, mark] of [['claude', 'AskUserQuestion', 'Claude'], ['codex', 'request_user_input', 'Codex']]) {
+  test(`a ${mark} card says the same as any other`, async ({ page, lamp }) => {
+    await page.goto(lamp.url);
+    const at = (event: string, more = {}) => lamp.hook(event, 'one', { cwd: '/work/pay', session_title: undefined, ...more }, { agent });
+    const pay = card(page, 'pay');
+    at('PreToolUse', { tool_name: 'Bash' });
+    await expect(pay).toContainText('Bash');
+    at('PermissionRequest', { tool_name: 'Bash' });
+    await expect(pay).toContainText('Allow Bash?');
+    at('PreToolUse', { tool_name: ask });
+    await expect(pay).toContainText('Needs your reply');
+    at('Interrupt');
+    await expect(pay).toContainText('Interrupted');
+    // The mark shows once there is another tool on the board.
+    await expect(page.locator('.source')).toHaveCount(0);
+    lamp.hook('Stop', 'two', { cwd: '/work/other', session_title: undefined }, { agent: agent === 'codex' ? 'claude' : 'codex' });
+    await expect(pay.locator('.source')).toHaveText(mark);
+  });
+}
+
 test('another program can put its cards beside those of Claude Code', async ({ page, lamp }) => {
   await page.goto(lamp.url);
   lamp.hook('PermissionRequest', 'Pay', { tool_name: 'Bash' });
   await expect(card(page, 'Pay')).toBeVisible();
   await expect(page.locator('.source')).toHaveCount(0);
-  const event = { source: 'my-agent', session: '42', project: 'shop', title: 'Search', state: 'waiting', reason: 'question' };
+  const event = { source: 'my-agent', session: '42', project: 'shop', title: 'Search', state: 'waiting', reason: 'reply' };
   expect((await page.request.post(`${lamp.url}v1/events`, { data: event })).status()).toBe(204);
-  await expect(card(page, 'Search')).toContainText('Has a question');
+  await expect(card(page, 'Search')).toContainText('Needs your reply');
   await expect(card(page, 'Search').locator('.source')).toHaveText('my-agent');
   await expect(card(page, 'Pay').locator('.source')).toHaveText('Claude');
 });

@@ -6,11 +6,7 @@ const WORDS = {
       thinking: () => 'Thinking',
       tool: (what) => what || 'Using a tool',
       permission: (what) => (what ? `Allow ${what}?` : 'Permission needed'),
-      question: () => 'Has a question',
-      plan_approval: () => 'Plan ready for approval',
-      input: () => 'Needs input',
-      reply: () => 'Needs a reply',
-      error: (what) => `Stopped by an error${what ? `: ${what}` : ''}`,
+      reply: () => 'Needs your reply',
       interrupted: () => 'Interrupted',
     },
     seconds: (n) => `${n}s`,
@@ -32,11 +28,7 @@ const WORDS = {
       thinking: () => '考え中',
       tool: (what) => what || 'ツールを使用中',
       permission: (what) => (what ? `${what} の許可待ち` : '許可待ち'),
-      question: () => '質問への返事待ち',
-      plan_approval: () => '計画の承認待ち',
-      input: () => '入力待ち',
       reply: () => '返事待ち',
-      error: (what) => `エラーで停止${what ? `: ${what}` : ''}`,
       interrupted: () => '中断',
     },
     seconds: (n) => `${n}秒`,
@@ -53,7 +45,7 @@ const WORDS = {
     disconnected: 'サーバーに接続できません（再接続を試みています）',
   },
 };
-const SOURCE = { 'claude-code': 'Claude' };
+const SOURCE = { 'claude-code': 'Claude', codex: 'Codex' };
 let data = { sessions: [] };
 let offset = 0; // server clock - local clock
 const params = new URLSearchParams(location.search);

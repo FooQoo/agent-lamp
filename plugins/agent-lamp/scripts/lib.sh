@@ -4,7 +4,7 @@
 value() { sed -n "s/^$1=//p" "$here/../release.conf"; }
 
 version=$(value version)
-# Outside the plugin's own data folder, which goes away with the plugin.
+# One copy for all agents that have this plugin.
 data="${AGENT_LAMP_HOME:-$HOME/.config/agent-lamp}"
 log="$data/fetch.log" # present only after a failure
 binary="${AGENT_LAMP_BIN:-$data/bin/$version/agent-lamp}"
