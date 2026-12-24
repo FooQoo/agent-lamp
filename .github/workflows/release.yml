@@ -1,0 +1,77 @@
+name: Release
+
+# Started by hand: tests, raises the version, builds, and publishes.
+on:
+  workflow_dispatch:
+    inputs:
+      raise:
+        description: Which part of the version to raise
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      publish:
+        description: Publish (off only builds the archives, to try them)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RAISE: ${{ inputs.raise }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # No cache here: what is published is built from its sources.
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Raise the version
+        id: version
+        run: echo "version=$(sh scripts/raise-version.sh "$RAISE")" >> "$GITHUB_OUTPUT"
+      - run: sh scripts/package.sh
+      - run: cargo test --locked --test plugin
+      - name: Install from the archives
+        env:
+          AGENT_LAMP_HOME: ${{ runner.temp }}/agent-lamp
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          got=$(AGENT_LAMP_RELEASE_URL="file://$PWD/release-out" sh plugins/agent-lamp/scripts/agent-lamp --version)
+          echo "$got" && [ "$got" = "agent-lamp $VERSION" ]
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: agent-lamp-${{ steps.version.outputs.version }}
+          path: release-out
+          retention-days: 7
+      # People get the plugin from main, and it looks for its archives at once: main goes last.
+      - name: Publish
+        if: inputs.publish
+        env:
+          TAG: v${{ steps.version.outputs.version }}
+        run: |
+          git fetch origin main
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+            echo "main moved on while this was running; start the release again" >&2
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore: release ${TAG#v}"
+          git tag "$TAG"
+          git push origin "$TAG"
+          gh release create "$TAG" --verify-tag --title "Agent Lamp ${TAG#v}" --generate-notes release-out/*
+          git push origin HEAD:main

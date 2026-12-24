@@ -2,29 +2,28 @@
 
 The plugin and the program are released together. The plugin names one exact version and its checksums, and downloads nothing else.
 
-## Build the archives
-
-1. Set the same version in `Cargo.toml`, `plugins/agent-lamp/.claude-plugin/plugin.json`, and `plugins/agent-lamp/.codex-plugin/plugin.json`.
-2. Run the tests, which also bring `Cargo.lock` up to date.
-3. Build both archives:
-
-   ```sh
-   scripts/package.sh
-   ```
-
-This writes one archive for Apple silicon and one for Intel to `release-out/`, and their address and checksums to `plugins/agent-lamp/release.conf`. The archives also hold the licenses of all libraries. The script stops if a license is missing or if the program names your home folder. Commit that file with the version.
-
 ## Publish
 
-Publish the archives before `main`: people get the new plugin from `main`, and it looks for its archives at once.
+Start the **Release** workflow on GitHub, or from a terminal:
 
 ```sh
-git commit -am "chore: release 0.9.3" && git tag v0.9.3 && git push origin v0.9.3
-gh release create v0.9.3 --verify-tag release-out/*
-git push origin main
+gh workflow run release.yml -f raise=patch
 ```
 
+It runs all tests, raises the version (`patch`, `minor`, or `major`), builds one archive for Apple silicon and one for Intel, installs from them once, and publishes. `main` goes last: people get the new plugin from `main`, and it looks for its archives at once. With `-f publish=false` it only builds the archives, and you find them in the run.
+
+The archives also hold the licenses of all libraries. The build stops if a license is missing or if the program names the home folder of the computer that built it.
+
 The program is not signed with a developer certificate. The plugin fetches it with `curl` and checks its checksum, so macOS does not hold it back; an archive downloaded with a browser would be blocked at first.
+
+## Build it on your Mac
+
+```sh
+scripts/raise-version.sh patch
+scripts/package.sh
+```
+
+The first raises the version in all files. The second writes the archives to `release-out/`, and their address and checksums to `plugins/agent-lamp/release.conf`. Do not commit these for a release: the workflow does the same again.
 
 ## Try the download without publishing
 
