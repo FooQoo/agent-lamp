@@ -6,7 +6,7 @@ A board you can read from across the room. It shows which Claude Code and Codex 
 
 [日本語](README.ja.md)
 
-<img src="docs/images/en/mixed-device.png" alt="The board on an iPad: a large yellow card that waits, a green one that is done, and dark blue ones at work" width="720">
+<img src="docs/images/en/mixed-device.png" alt="The board on an iPad: green cards that are done, a dimmed yellow one that waits, and dark blue ones at work" width="720">
 
 - **Yellow**: waiting for you, to allow a tool or to reply.
 - **Green**: done.

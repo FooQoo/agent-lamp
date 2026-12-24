@@ -6,7 +6,7 @@
 
 [English](README.md)
 
-<img src="docs/images/ja/mixed-device.png" alt="iPadに出したボード。待っている大きな黄色のカード、完了した緑、作業中の暗い青" width="720">
+<img src="docs/images/ja/mixed-device.png" alt="iPadに出したボード。完了した緑、暗くなった待ちの黄色、作業中の暗い青" width="720">
 
 - **黄**: あなたを待っています。ツールの許可か、返事が必要です。
 - **緑**: 完了しました。
