@@ -1,4 +1,4 @@
-<img src="assets/icon.png" alt="一筆書きのネオンで描いた蛍。羽は青く、お腹が黄色く光る" width="128">
+<img src="assets/icon.png" alt="緑の一筆書きで描いた蛍。お腹に光のしずくがある" width="128">
 
 # Agent Lamp
 

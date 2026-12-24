@@ -1,4 +1,4 @@
-<img src="assets/icon.png" alt="A firefly drawn in one line of neon, blue wings and a yellow glowing belly" width="128">
+<img src="assets/icon.png" alt="A firefly drawn in one green line, with a drop of light in its belly" width="128">
 
 # Agent Lamp
 
