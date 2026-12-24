@@ -19,6 +19,8 @@ const WORDS = {
     ago: (time) => `${time} ago`,
     total: (time) => `Total ${time}`,
     subagents: (n, kinds) => `${n} subagent${n === 1 ? '' : 's'} running (${kinds})`,
+    tasks: (n, kinds) => `${n} background task${n === 1 ? '' : 's'}${kinds ? ` (${kinds})` : ''}`,
+    task: { shell: 'shell', monitor: 'monitor', workflow: 'workflow' },
     separator: ', ',
     dismiss: 'Hide until something changes',
     hidden: (n) => `Show ${n} hidden`,
@@ -45,6 +47,8 @@ const WORDS = {
     ago: (time) => `${time}前から`,
     total: (time) => `合計 ${time}`,
     subagents: (n, kinds) => `サブエージェント ${n} 稼働中（${kinds}）`,
+    tasks: (n, kinds) => `バックグラウンド ${n} 実行中${kinds ? `（${kinds}）` : ''}`,
+    task: { shell: 'シェル', monitor: '監視', workflow: 'ワークフロー' },
     separator: '・',
     dismiss: '次に動くまで隠す',
     hidden: (n) => `隠した${n}件を表示`,
@@ -79,13 +83,22 @@ function duration(ms) {
   return words.hours(Math.floor(m / 60), m % 60);
 }
 
-// "3 subagents running (Explore×2, Plan)"
-function subagentsText(s) {
+// "Explore×2, Plan"
+function countKinds(kinds) {
   const counts = new Map();
-  for (const a of s.subagents) counts.set(a.type, (counts.get(a.type) || 0) + 1);
-  if (!counts.size) return '';
-  const kinds = [...counts].map(([type, n]) => (n > 1 ? `${type}×${n}` : type));
-  return words.subagents(s.subagents.length, kinds.join(words.separator));
+  for (const kind of kinds) counts.set(kind, (counts.get(kind) || 0) + 1);
+  return [...counts].map(([kind, n]) => (n > 1 ? `${kind}×${n}` : kind)).join(words.separator);
+}
+
+function subagentsText({ subagents }) {
+  return subagents.length ? words.subagents(subagents.length, countKinds(subagents.map((a) => a.type))) : '';
+}
+
+// A tool that only tells how many there are sends the kind `task`, which adds nothing.
+function tasksText({ tasks }) {
+  if (!tasks.length) return '';
+  const kinds = tasks.filter((kind) => kind !== 'task').map((kind) => (Object.hasOwn(words.task, kind) ? words.task[kind] : kind));
+  return words.tasks(tasks.length, countKinds(kinds));
 }
 
 const badge = (source) => `<span class="source">${esc(source)}</span>`;
@@ -190,7 +203,7 @@ function card(s) {
     ${head}
     <div class="name"><div class="project">${breakable(name)}</div></div>
     <div class="row"><div class="detail">${working ? badge(source) : ''}${esc(why)}</div><div class="elapsed">${esc(time)}</div></div>
-    <div class="row more"><div class="subs">${esc(subagentsText(s))}</div><div class="total">${working || unseen ? '' : esc(total)}</div></div>
+    <div class="row more"><div class="subs">${esc([subagentsText(s), tasksText(s)].filter(Boolean).join(' · '))}</div><div class="total">${working || unseen ? '' : esc(total)}</div></div>
   </div>`;
 }
 

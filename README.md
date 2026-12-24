@@ -10,6 +10,8 @@ A board you can read from across the room. It shows which Claude Code, Codex, an
 - **Green**: done.
 - **Dark blue**: working, with the current tool and the subagents that are running.
 
+Work that goes on in the background, such as a shell command, is counted on the card, also after the chat is done.
+
 The cards always fill the screen, in any shape, and their text is as large as fits. The chat that stopped just now is the largest. Each card shows how long the chat has waited and the total time since you made the request. After five minutes bright cards turn dark, and the whole board shifts a little every two minutes, to protect the screen from burn-in. There is no sound.
 
 The × in a card's corner hides it on that device until its state changes, so a chat that needs you comes back. Without news, a finished chat's card leaves after an hour and any other card after six.
@@ -60,7 +62,7 @@ Stop the board and remove the plugin. The program, the private link's token, and
 
 ## Privacy
 
-- The board receives the folder's name, the chat's name, tool names, and the kinds of subagents. Prompts, answers, commands, and other tool input never leave the hook.
+- The board receives the folder's name, the chat's name, tool names, and the kinds of subagents and background tasks. Prompts, answers, commands, and other tool input never leave the hook.
 - Events are accepted only from this machine. Nothing is sent to the internet except the download of the program.
 - The network board is off by default. It is read-only and needs the private link. It uses plain HTTP, so turn it on only on a network you trust. To make a new link, delete `~/.config/agent-lamp/token` and restart the board.
 
@@ -79,6 +81,7 @@ Content-Type: application/json
 - `state`: `working`, `waiting`, `done`, or `ended`, which removes the card.
 - `reason` (optional): `thinking`, `tool`, `permission`, `question`, `plan_approval`, `input`, `reply`, `error`, or `interrupted`. `detail` is the tool or the error code.
 - `at` (optional): Unix milliseconds. Events that arrive late are put in order by it.
+- Background tasks: `"tasks": [{"id": "1", "type": "shell"}]` is the whole list each time; `"task"` adds one.
 - A subagent: `"subagent": {"id": "a1", "type": "Explore", "status": "running"}`, later `"stopped"`. Events from inside it carry `"agent": "a1"`.
 
 ## Development

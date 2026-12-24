@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::event::{Event, Reason, State, SubagentStatus};
+use super::event::{Event, Reason, State, SubagentStatus, Task};
 
 /// A subagent that has been quiet this long is dropped: its stop event was lost.
 pub const SUBAGENT_QUIET_MS: u64 = 30 * 60_000;
@@ -10,6 +10,9 @@ pub const SUBAGENT_QUIET_MS: u64 = 30 * 60_000;
 const CARD_MS: u64 = 6 * 3_600_000;
 /// A finished chat asks for nothing, so its card leaves earlier.
 const DONE_CARD_MS: u64 = 3_600_000;
+
+/// More background tasks than this are not counted.
+const MAX_TASKS: usize = 99;
 
 /// All cards. Serializable so that a replacing server can take them over.
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -33,6 +36,11 @@ struct Card {
     last_at: u64,
     subagents: Vec<RunningSubagent>,
     stopped_subagents: BTreeMap<String, u64>,
+    /// What runs in the background, and the time of the newest full list.
+    #[serde(default)]
+    tasks: Vec<Task>,
+    #[serde(default)]
+    tasks_at: u64,
     /// Set while a subagent waits for the person: who, and the status to go back to.
     interrupted: Option<Interrupted>,
 }
@@ -111,6 +119,8 @@ struct CardView<'a> {
     #[serde(rename = "startedAt")]
     started_at: u64,
     subagents: Vec<SubagentView<'a>>,
+    /// The kinds of the background tasks.
+    tasks: Vec<&'a str>,
 }
 
 #[derive(Debug, Serialize)]
@@ -167,6 +177,8 @@ impl Board {
             last_at: at,
             subagents: Vec::new(),
             stopped_subagents: BTreeMap::new(),
+            tasks: Vec::new(),
+            tasks_at: 0,
             interrupted: None,
         });
         if let Some(project) = optional(&event.project, 80) {
@@ -176,6 +188,7 @@ impl Board {
             card.title = Some(title);
         }
 
+        card.tasks_changed(event, at);
         if let Some(subagent) = &event.subagent {
             card.subagent_changed(&subagent.id, &subagent.kind, subagent.status, at);
             return true;
@@ -229,7 +242,7 @@ impl Board {
         let before = self.cards.len();
         self.cards.retain(|_, card| {
             let stays = match card.status.state {
-                State::Done => DONE_CARD_MS,
+                State::Done if card.tasks.is_empty() => DONE_CARD_MS,
                 _ => CARD_MS,
             };
             now.saturating_sub(card.newest()) <= stays
@@ -260,6 +273,7 @@ impl Board {
                         since: a.since,
                     })
                     .collect(),
+                tasks: card.tasks.iter().map(|t| t.kind.as_str()).collect(),
             })
             .collect();
         Snapshot { now, sessions }
@@ -286,6 +300,29 @@ impl Card {
             self.status.why = why;
         }
         self.last_at = self.last_at.max(at);
+    }
+
+    /// A full list wins over what was known; a list from before the last one is old news.
+    fn tasks_changed(&mut self, event: &Event, at: u64) {
+        if at < self.tasks_at {
+            return;
+        }
+        let clean = |task: &Task| {
+            Some(Task {
+                id: text(&task.id, 120)?,
+                kind: text(&task.kind, 40)?,
+            })
+        };
+        if let Some(tasks) = &event.tasks {
+            self.tasks = tasks.iter().filter_map(clean).take(MAX_TASKS).collect();
+            self.tasks_at = at;
+        }
+        if let Some(task) = event.task.as_ref().and_then(clean)
+            && self.tasks.len() < MAX_TASKS
+            && self.tasks.iter().all(|known| known.id != task.id)
+        {
+            self.tasks.push(task);
+        }
     }
 
     /// Hooks run in the background, so a stop can arrive before its start.
@@ -696,7 +733,7 @@ mod tests {
             serde_json::json!({ "now": 9, "sessions": [{
                 "source": "claude-code", "session": "s", "project": "app", "title": null,
                 "state": "working", "reason": "tool", "detail": "Bash", "agent": null,
-                "since": 5, "startedAt": 5, "subagents": [{ "type": "Explore", "since": 6 }],
+                "since": 5, "startedAt": 5, "subagents": [{ "type": "Explore", "since": 6 }], "tasks": [],
             }] })
         );
     }
@@ -713,5 +750,59 @@ mod tests {
         assert_eq!(shown(&read), shown(&b));
         read.apply(&inside("a", State::Working, "", 5), 0);
         assert_eq!(shown(&read).0, State::Done);
+    }
+
+    fn tasks(at: u64, list: &[&str]) -> Event {
+        let list = list.iter().map(|id| Task {
+            id: (*id).into(),
+            kind: "shell".into(),
+        });
+        Event {
+            tasks: Some(list.collect()),
+            ..event(State::Done, "", at)
+        }
+    }
+
+    fn started(at: u64, id: &str) -> Event {
+        Event {
+            task: Some(Task {
+                id: id.into(),
+                kind: "shell".into(),
+            }),
+            ..event(State::Working, "", at)
+        }
+    }
+
+    fn running(board: &Board) -> Vec<&str> {
+        let card = board.cards.values().next().expect("a card");
+        card.tasks.iter().map(|t| t.id.as_str()).collect()
+    }
+
+    #[test]
+    fn a_background_task_counts_from_its_start_until_a_list_without_it() {
+        let mut b = board(&[started(1, "a"), started(2, "b"), started(3, "a")]);
+        assert_eq!(running(&b), ["a", "b"]);
+        b.apply(&tasks(4, &["b"]), 0);
+        assert_eq!(running(&b), ["b"]);
+        // News without a list changes nothing.
+        b.apply(&event(State::Working, "", 5), 0);
+        assert_eq!(running(&b), ["b"]);
+        b.apply(&tasks(6, &[]), 0);
+        assert!(running(&b).is_empty());
+    }
+
+    #[test]
+    fn an_older_list_or_start_that_arrives_late_is_ignored() {
+        let b = board(&[tasks(5, &["b"]), tasks(4, &["a", "b"]), started(3, "a")]);
+        assert_eq!(running(&b), ["b"]);
+    }
+
+    #[test]
+    fn a_finished_card_stays_while_a_task_runs() {
+        let hour = 3_600_000;
+        let mut b = board(&[tasks(0, &["a"])]);
+        assert!(!b.prune(2 * hour));
+        b.apply(&tasks(2 * hour, &[]), 0);
+        assert!(b.prune(3 * hour + 1));
     }
 }

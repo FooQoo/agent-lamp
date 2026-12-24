@@ -29,7 +29,7 @@ impl Tool {
         }
     }
 }
-use crate::domain::{Event, Reason, State, Subagent, SubagentStatus};
+use crate::domain::{Event, Reason, State, Subagent, SubagentStatus, Task};
 
 pub(super) fn report(tool: Tool, payload: &Value, at: u64) -> Report {
     let name = field(payload, "hook_event_name").unwrap_or_default();
@@ -76,6 +76,12 @@ fn event(tool: Tool, payload: &Value, at: u64) -> Option<Event> {
         Some(Reason::Error) => field(payload, "error").map(Into::into),
         _ => None,
     };
+    // The answer to a tool call that went to the background names the new task.
+    event.task = field(&payload["tool_response"], "backgroundTaskId").map(|id| Task {
+        id: id.into(),
+        kind: "shell".into(),
+    });
+    event.tasks = tasks(payload);
     // Tool events are frequent, and the board remembers the name.
     if !matches!(name, "PreToolUse" | "PostToolUse" | "PostToolUseFailure") {
         event.title = field(payload, "session_title")
@@ -112,6 +118,20 @@ fn state(name: &str, payload: &Value) -> Option<(State, Option<Reason>)> {
         "SessionEnd" => Some((State::Ended, None)),
         _ => None,
     }
+}
+
+/// What still runs when a turn ends. Subagents have hooks of their own. Only the
+/// kind is taken: the entries also hold commands and descriptions.
+fn tasks(payload: &Value) -> Option<Vec<Task>> {
+    let list = payload.get("background_tasks")?.as_array()?;
+    let task = |entry: &Value| {
+        let kind = field(entry, "type").filter(|kind| *kind != "subagent")?;
+        Some(Task {
+            id: field(entry, "id")?.into(),
+            kind: kind.into(),
+        })
+    };
+    Some(list.iter().filter_map(task).collect())
 }
 
 fn tool_name(payload: &Value) -> Option<String> {
@@ -305,5 +325,45 @@ mod tests {
         );
         let frequent = payload("PreToolUse", json!({ "session_title": "Mine" }));
         assert_eq!(event(Tool::Claude, &frequent, 1).unwrap().title, None);
+    }
+
+    #[test]
+    fn background_tasks_are_taken_by_kind_only() {
+        let stop = json!({ "background_tasks": [
+            { "id": "1", "type": "shell", "status": "running", "description": "SECRET", "command": "SECRET" },
+            { "id": "2", "type": "subagent", "agent_type": "Explore", "description": "SECRET" },
+            { "id": "3", "type": "monitor", "command": "SECRET" },
+        ] });
+        let e = event(Tool::Claude, &payload("Stop", stop), 1).unwrap();
+        assert!(!serde_json::to_string(&e).unwrap().contains("SECRET"));
+        let kinds: Vec<String> = e.tasks.unwrap().into_iter().map(|t| t.kind).collect();
+        assert_eq!(kinds, ["shell", "monitor"]);
+        // An empty list says that all ended; no list says nothing.
+        let none = event(
+            Tool::Claude,
+            &payload("Stop", json!({ "background_tasks": [] })),
+            1,
+        );
+        assert_eq!(none.unwrap().tasks, Some(Vec::new()));
+        assert_eq!(
+            event(Tool::Claude, &payload("Stop", json!({})), 1)
+                .unwrap()
+                .tasks,
+            None
+        );
+    }
+
+    #[test]
+    fn a_command_sent_to_the_background_is_a_new_task() {
+        let started = json!({ "tool_name": "Bash", "tool_response": { "backgroundTaskId": "b1", "stdout": "" } });
+        let e = event(Tool::Claude, &payload("PostToolUse", started), 1).unwrap();
+        assert_eq!(e.task.unwrap().id, "b1");
+        let plain = json!({ "tool_name": "Bash", "tool_response": "text" });
+        assert_eq!(
+            event(Tool::Claude, &payload("PostToolUse", plain), 1)
+                .unwrap()
+                .task,
+            None
+        );
     }
 }

@@ -71,6 +71,21 @@ test('subagents are counted, and one that asks turns the card yellow until it is
   await expect(pay).toContainText('2 subagents running (Explore×2)');
 });
 
+test('a finished chat shows what still runs in the background, and never the command', async ({ page, lamp }) => {
+  await page.goto(lamp.url);
+  const pay = card(page, 'Pay');
+  lamp.hook('UserPromptSubmit', 'Pay');
+  lamp.hook('PostToolUse', 'Pay', { tool_name: 'Bash', tool_input: { command: 'SECRET' }, tool_response: { backgroundTaskId: 'b1' } });
+  await expect(pay).toContainText('1 background task (shell)');
+  const shell = { type: 'shell', status: 'running', command: 'SECRET', description: 'SECRET' };
+  lamp.hook('Stop', 'Pay', { background_tasks: [{ id: 'b1', ...shell }, { id: 'b2', ...shell }] });
+  await expect(pay).toHaveClass(/done/);
+  await expect(pay).toContainText('2 background tasks (shell×2)');
+  expect(await page.content()).not.toContain('SECRET');
+  lamp.hook('Stop', 'Pay', { background_tasks: [] });
+  await expect(pay).not.toContainText('background');
+});
+
 test('hooks that run at the same moment all reach the page', async ({ page, lamp }) => {
   await page.goto(lamp.url);
   await lamp.hooksTogether(Array.from({ length: 8 }, (_, i) => ['UserPromptSubmit', `Chat ${i}`]));

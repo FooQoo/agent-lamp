@@ -52,7 +52,7 @@ function open({ languages = ['en'], search = '', host = 'board.local', stored = 
 let next = 0;
 const session = (state, minutes, more = {}) => {
   const since = Date.now() - minutes * MINUTE;
-  return { source: 'claude-code', session: `s${next++}`, project: 'shop', title: `Chat ${next}`, state, reason: null, detail: null, agent: null, since, startedAt: since, subagents: [], ...more };
+  return { source: 'claude-code', session: `s${next++}`, project: 'shop', title: `Chat ${next}`, state, reason: null, detail: null, agent: null, since, startedAt: since, subagents: [], tasks: [], ...more };
 };
 const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const order = (html, names) => names.map((n) => html.indexOf(n));
@@ -107,6 +107,14 @@ test('a working card shows its tool and running subagents by kind', () => {
   assert.match(text(b.html()), /Agy shop · Edit Total 4m 3 subagents running \(Explore×2, Plan\)$/);
 });
 
+test('background tasks are counted by kind, next to subagents', () => {
+  const line = (more, languages) => { const b = open({ languages }); b.show([session('done', 1, more)]); return text(b.html()); };
+  assert.match(line({ tasks: ['shell', 'monitor', 'shell'] }), /3 background tasks \(shell×2, monitor\)/);
+  assert.match(line({ tasks: ['task'] }), /1 background task$/);
+  assert.match(line({ tasks: ['MCP task'], subagents: [{ type: 'Plan' }] }), /1 subagent running \(Plan\) · 1 background task \(MCP task\)/);
+  assert.match(line({ tasks: ['shell'] }, ['ja']), /バックグラウンド 1 実行中（シェル）/);
+});
+
 test('a session without a name shows its folder', () => {
   const b = open();
   b.show([session('done', 1, { title: null, session: 'abcdef' })]);
@@ -116,7 +124,7 @@ test('a session without a name shows its folder', () => {
 test('names and details cannot add markup', () => {
   const b = open();
   const evil = '<img src=x onerror=alert(1)>"\'&';
-  b.show([session('waiting', 1, { title: evil, project: evil, session: evil, source: evil, reason: 'unknown', detail: evil, agent: evil, subagents: [{ type: evil }] })]);
+  b.show([session('waiting', 1, { title: evil, project: evil, session: evil, source: evil, reason: 'unknown', detail: evil, agent: evil, subagents: [{ type: evil }], tasks: [evil] })]);
   assert.doesNotMatch(b.html(), /<img/);
 });
 

@@ -54,6 +54,9 @@ pub(super) fn run(settings: &Settings, clear: bool) -> ExitCode {
             );
         }
     }
+    if !clear {
+        events[1]["tasks"] = json!([{ "id": "t", "type": "shell" }]);
+    }
     let body = serde_json::Value::from(events).to_string();
     match local_http::post(settings.port, "/v1/events", &[], &body) {
         Reply::Status(204) => ExitCode::SUCCESS,
