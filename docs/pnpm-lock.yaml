@@ -8,6 +8,9 @@ importers:
 
   .:
     devDependencies:
+      '@fontsource/dm-serif-display':
+        specifier: 5.3.1
+        version: 5.3.1
       mermaid:
         specifier: 11.17.2
         version: 11.17.2
@@ -285,6 +288,9 @@ packages:
     engines: {node: '>=12'}
     cpu: [x64]
     os: [win32]
+
+  '@fontsource/dm-serif-display@5.3.1':
+    resolution: {integrity: sha512-+Vq8Hb+npY4D/b2kgYMCBFuaMYHM0zfZy/rAdZ032qbt/RHCuvXfEYVbyF7OgK3oq2WaO5ZPf6lnxZUahZnG0w==}
 
   '@iconify-json/simple-icons@1.2.107':
     resolution: {integrity: sha512-rSewGYyWwItIp+wn9sUC6V4ILwwkOxYaVVrw3Tn/oL3R1OuQUEvgyY7Tu9B9sJCBwq2b2yogbyJ7xaxa7EFXFA==}
@@ -1451,6 +1457,8 @@ snapshots:
 
   '@esbuild/win32-x64@0.21.5':
     optional: true
+
+  '@fontsource/dm-serif-display@5.3.1': {}
 
   '@iconify-json/simple-icons@1.2.107':
     dependencies:

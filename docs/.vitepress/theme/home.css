@@ -1,0 +1,117 @@
+/* The home page is a dark room in both color schemes. */
+html:has(.lamp-home) { background: #000; color-scheme: dark; }
+.lamp-home {
+  --green: #19d36b;
+  --vp-c-bg: #000;
+  --vp-c-bg-alt: #0b0d0c;
+  --vp-c-bg-elv: #111413;
+  --vp-c-bg-soft: #151917;
+  --vp-c-text-1: #f3f6f4;
+  --vp-c-text-2: #a9b3ae;
+  --vp-c-text-3: #7d8882;
+  --vp-c-divider: #252b28;
+  --vp-c-gutter: #000;
+  --vp-c-border: #333b37;
+  --vp-c-default-soft: #1b201e;
+  --vp-c-brand-1: var(--green);
+  --vp-nav-bg-color: #000;
+  --vp-nav-screen-bg-color: #000;
+  --vp-sidebar-bg-color: #000;
+  background: #000;
+  color: var(--vp-c-text-1);
+}
+.lamp-home .VPNavBar { background: #000 !important; }
+.lamp-home .VPNavBar .divider-line { background: transparent !important; }
+.lamp-home .VPNavBarAppearance, .lamp-home .VPNavScreenAppearance, .lamp-home .VPNavBarExtra .group:has(.appearance) { display: none; }
+.lamp-home .VPHome { margin-bottom: 0 !important; overflow-x: clip; }
+
+/* The line leaves the drop of the small firefly, also while the bar stays in place. */
+.lamp-home .VPNavBarTitle .title { position: relative; }
+.lamp-home .VPNavBarTitle .title::before {
+  content: ''; position: absolute; left: 7.2px; bottom: -1px; width: 2px; clip-path: inset(0 -3.5px);
+  height: calc(var(--vp-nav-height) / 2 - 8px); background: var(--green);
+  box-shadow: 0 0 0 3.5px rgba(25, 211, 107, .16);
+}
+
+.lamp { position: relative; padding: 56px 24px 0; }
+.lamp > * { position: relative; }
+.lamp .line { position: absolute; inset: 0 auto auto 0; pointer-events: none; overflow: visible; }
+.lamp .line path { fill: none; stroke: var(--green); stroke-linecap: round; stroke-linejoin: round; }
+.lamp .line .unlit { stroke-width: 1.2; opacity: .26; }
+.lamp .line .lit { stroke-width: 2; stroke-dasharray: 0 99999; }
+.lamp .line .glow { stroke-width: 9; opacity: .16; stroke-dasharray: 0 99999; }
+.lamp .spark { fill: #d8ffe8; }
+
+.lamp h1, .lamp .closing h2 {
+  font-family: 'DM Serif Display', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
+  font-weight: 400; letter-spacing: -.01em; line-height: 1.08; text-wrap: balance;
+}
+.lamp em { color: var(--green); }
+html[lang='ja'] .lamp em { font-style: normal; }
+html[lang='ja'] .lamp :is(h1, .closing h2) { font-weight: 600; letter-spacing: 0; line-height: 1.35; }
+html[lang='ja'] .lamp { word-break: auto-phrase; }
+html[lang='ja'] .lamp :is(h1, .closing h2) :is(span, em) { display: inline-block; }
+.lamp .closing h2 span:first-child { display: block !important; }
+
+.lamp .start {
+  display: inline-block; padding: 12px 28px; border-radius: 99px; background: var(--green); color: #00210e;
+  font-weight: 700; transition: background .2s;
+}
+.lamp .start:hover { background: #4fe08f; }
+.lamp .start:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+.lamp .hero { max-width: 960px; margin: 0 auto; text-align: center; }
+.lamp h1 { font-size: clamp(40px, 6vw, 72px); }
+html[lang='ja'] .lamp h1 { font-size: clamp(30px, 4.6vw, 54px); }
+.lamp .hero p { margin: 16px auto 24px; max-width: 40em; font-size: 18px; line-height: 1.6; color: #c9d1cd; text-wrap: balance; }
+
+.lamp .tablet {
+  max-width: 860px; margin: 52px auto 0; padding: 18px; border-radius: 34px; background: #111318;
+  box-shadow: 0 0 0 1.5px #2c3035, 0 0 60px rgba(25, 211, 107, .34);
+}
+.lamp .screen { position: relative; border-radius: 17px; overflow: hidden; }
+.lamp .screen img { display: block; width: 100%; height: auto; }
+.lamp .screen .dark { position: absolute; inset: 0; opacity: 0; }
+
+.lamp .points { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; max-width: 960px; margin: 84px auto 0; padding: 0; list-style: none; text-align: center; }
+.lamp .picture { height: 72px; }
+.lamp .point h2 { margin-top: 16px; font-size: 20px; font-weight: 700; line-height: 1.4; }
+.lamp .point p { margin-top: 6px; color: var(--vp-c-text-2); }
+
+.lamp .closing { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 48px; max-width: 960px; margin: 0 auto; padding: 130px 0 96px; }
+.lamp .closing h2 { margin-bottom: 28px; font-size: clamp(38px, 5vw, 60px); }
+html[lang='ja'] .lamp .closing h2 { font-size: clamp(30px, 4vw, 46px); }
+.lamp .firefly { width: min(100%, 360px); justify-self: center; overflow: visible; }
+.lamp .firefly path { fill: none; stroke: var(--green); stroke-width: 64; stroke-linecap: round; stroke-linejoin: round; }
+.lamp .firefly .drop { fill: var(--green); stroke: none; }
+.lamp .firefly .unlit { opacity: .13; }
+
+/* Until the light gets there, things are dark. Without scripts or motion they are simply lit. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .lamp .tablet { transition: box-shadow 1s; }
+  .lamp .tablet:not(.on) { box-shadow: 0 0 0 1.5px #2c3035, 0 0 40px rgba(25, 211, 107, 0); }
+  .lamp .screen .dark { opacity: 1; transition: opacity .8s; }
+  .lamp .on .screen .dark { opacity: 0; }
+
+  .lamp .point :is(h2, p) { transition: color .6s; }
+  .lamp .point:not(.on) :is(h2, p) { color: #7d8882; }
+
+  .lamp .firefly .lit { opacity: 0; }
+  .lamp .on .firefly .lit { opacity: 1; }
+  .lamp .firefly .lit :is(.wings, .body) { stroke-dasharray: 0 2; }
+  .lamp .firefly .lit .drop, .lamp .firefly .lit .body { opacity: 0; }
+  .lamp .on .firefly .lit { filter: drop-shadow(0 0 26px rgba(25, 211, 107, .55)); }
+  .lamp .on .firefly .lit .wings { stroke-dasharray: 1 2; transition: stroke-dasharray 1s ease-out; }
+  .lamp .on .firefly .lit .body { opacity: 1; stroke-dasharray: 1 2; transition: stroke-dasharray .7s ease-out .9s, opacity 0s .9s; }
+  .lamp .on .firefly .lit .drop { opacity: 1; transition: opacity .8s 1.5s; }
+}
+
+@media (max-width: 767px) {
+  .lamp { padding: 40px 34px 0; }
+  .lamp .hero p { font-size: 16px; }
+  .lamp .tablet { margin: 40px -8px 0; padding: 9px; border-radius: 18px; }
+  .lamp .screen { border-radius: 10px; }
+  .lamp .points { grid-template-columns: 1fr; gap: 44px; margin-top: 60px; }
+  .lamp .closing { grid-template-columns: 1fr; gap: 24px; padding: 90px 0 72px; text-align: center; }
+  .lamp .firefly { order: -1; width: 210px; }
+}

@@ -1,16 +1,17 @@
 ---
 layout: home
+pageClass: lamp-home
 title: Agent Lamp
-hero:
-  name: Agent Lamp
-  text: あなたを待っているエージェントが、離れていても分かる。
-  tagline: iPadや2台目の画面に出しておくボードです。Claude CodeとCodexのどのセッションが作業中で、どれがあなたを待っていて、どれが終わったかが分かります。
-  actions:
-    - { theme: brand, text: はじめる, link: /ja/guide/getting-started }
-    - { theme: alt, text: ボードの見方, link: /ja/guide/board }
-features:
-  - { title: 離れて読める, details: "カードは画面の形に合わせて全体に広がり、字もできるだけ大きくなります。止まったばかりのチャットが一番大きく出ます。" }
-  - { title: 静か, details: "作業中は黒と暗い青だけ。止まったときに明るくなり、5分たつとまた暗くなります。音は鳴りません。" }
-  - { title: 設定がほとんど要らない, details: "プラグインを入れるだけです。ボードは自動で立ち上がり、使われなくなると止まります。" }
-  - { title: 中身を送らない, details: "ボードに届くのは名前と状態だけです。会話やコマンドは届かず、Macの外にも送りません。" }
+# The page itself is .vitepress/theme/Home.vue. The words in `glow` are green, and
+# Japanese headlines break only between the parts of `text`.
+home:
+  headline: { text: [待っている, エージェントが、], glow: ひと目でわかる。 }
+  tagline: Claude CodeとCodexの様子を、iPadに出しておくボードです。緑は完了、青は作業中。
+  start: { text: はじめる, link: /ja/guide/getting-started }
+  board: iPadに出したボード。終わった2つのチャットが明るい緑で、ほかは暗いまま
+  points:
+    - { title: 離れて読める, details: 画面いっぱいに大きく出ます。 }
+    - { title: 止まるまで静か, details: 作業中は暗いままです。 }
+    - { title: 設定いらず, details: プラグインを入れるだけです。 }
+  closing: { text: [置いておくだけ。], glow: 光ったら、見る。 }
 ---

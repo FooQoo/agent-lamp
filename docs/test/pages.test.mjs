@@ -24,3 +24,9 @@ for (const chapter of Object.keys(chapters)) {
     }
   });
 }
+
+test('the home page has the same parts in both languages', () => {
+  const shape = (file) => [...readFileSync(new URL(file, docs), 'utf8').matchAll(/^ +(?:- )?(?:\{ )?\w+:|\b(?:title|details|text|glow|link):/gm)].map((m) => m[0]);
+  assert.ok(shape('index.md').length > 10);
+  assert.deepEqual(shape('index.md'), shape('ja/index.md'));
+});

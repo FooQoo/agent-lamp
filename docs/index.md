@@ -1,16 +1,17 @@
 ---
 layout: home
+pageClass: lamp-home
 title: Agent Lamp
-hero:
-  name: Agent Lamp
-  text: See from across the room which agent needs you.
-  tagline: A board for your iPad or second screen. It shows which Claude Code and Codex sessions are working, which wait for you, and which are done.
-  actions:
-    - { theme: brand, text: Get started, link: /guide/getting-started }
-    - { theme: alt, text: Reading the board, link: /guide/board }
-features:
-  - { title: Readable from afar, details: "Cards fill the whole screen, in any shape, and their text is as large as fits. The chat that stopped just now is the largest." }
-  - { title: Calm, details: "Black and dark blue while your agents work. Bright only when one stops, and dim again after five minutes. No sound." }
-  - { title: Nothing to configure, details: "Install the plugin. It starts the board by itself and stops it when nobody needs it." }
-  - { title: Private, details: "Only names and states reach the board. Prompts, answers, and commands never do, and nothing leaves your computer." }
+# The page itself is .vitepress/theme/Home.vue. The words in `glow` are green, and
+# Japanese headlines break only between the parts of `text`.
+home:
+  headline: { text: [See which agent needs], glow: you. }
+  tagline: A board for your iPad, for Claude Code and Codex. Green is done. Blue is at work.
+  start: { text: Get started, link: /guide/getting-started }
+  board: The board on an iPad. Two finished chats are bright green, the others stay dark.
+  points:
+    - { title: Readable from afar, details: Cards fill the whole screen. }
+    - { title: Calm until it matters, details: Dark while your agents work. }
+    - { title: Nothing to configure, details: Install the plugin. That is all. }
+  closing: { text: [Leave it on., Look up when it], glow: glows. }
 ---
