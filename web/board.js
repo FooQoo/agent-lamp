@@ -20,6 +20,8 @@ const WORDS = {
     total: (time) => `Total ${time}`,
     subagents: (n, kinds) => `${n} subagent${n === 1 ? '' : 's'} running (${kinds})`,
     separator: ', ',
+    dismiss: 'Hide until something changes',
+    hidden: (n) => `Show ${n} hidden`,
     empty: 'No sessions',
     connecting: 'Connecting…',
     disconnected: 'Cannot reach the board. Trying again…',
@@ -44,6 +46,8 @@ const WORDS = {
     total: (time) => `合計 ${time}`,
     subagents: (n, kinds) => `サブエージェント ${n} 稼働中（${kinds}）`,
     separator: '・',
+    dismiss: '次に動くまで隠す',
+    hidden: (n) => `隠した${n}件を表示`,
     empty: 'セッションはありません',
     connecting: 'サーバーに接続しています…',
     disconnected: 'サーバーに接続できません（再接続を試みています）',
@@ -89,6 +93,40 @@ function whyText(s) {
   return [s.agent, why].filter(Boolean).join(': ');
 }
 
+// Cards the viewer closed, on this device only: the network board stays read-only.
+// A card is closed for the state it was in, so a chat that needs you comes back.
+const idOf = (s) => `${s.source}:${s.session}`;
+const stamp = (s) => `${s.state}@${s.since}`;
+let closed = {};
+try { closed = JSON.parse(localStorage.getItem('closed')) || {}; } catch { /* storage is off */ }
+const isClosed = (s) => closed[idOf(s)] === stamp(s);
+
+function setClosed(next) {
+  closed = next;
+  try { localStorage.setItem('closed', JSON.stringify(closed)); } catch { /* lasts until reload */ }
+  render();
+}
+
+function press(target) {
+  if (target.closest('#hidden')) return setClosed({});
+  const id = target.closest('.close')?.dataset.id;
+  if (!id) return;
+  // Keep only what still hides a card.
+  const next = Object.fromEntries(data.sessions.filter((s) => isClosed(s) || idOf(s) === id).map((s) => [idOf(s), stamp(s)]));
+  setClosed(next);
+}
+// Cards are redrawn every second, which can swallow a click, so act on the press.
+document.addEventListener('pointerdown', (e) => { if (e.button === 0) press(e.target); });
+document.addEventListener('click', (e) => { if (e.detail === 0) press(e.target); }); // keyboard
+
+// The pointer hides itself while nobody moves it.
+let pointerTimer;
+document.addEventListener('pointermove', () => {
+  document.body.classList.add('pointer');
+  clearTimeout(pointerTimer);
+  pointerTimer = setTimeout(() => document.body.classList.remove('pointer'), 3000);
+});
+
 function card(s) {
   const working = s.state === 'working';
   // big text: the chat's name when known, otherwise the folder; the folder goes in the small line
@@ -103,6 +141,7 @@ function card(s) {
   const aged = !working && serverNow() - s.since > FRESH_MS;
   const why = [working && s.title && s.project, whyText(s)].filter(Boolean).join(' · ');
   return `<div class="card ${s.state}${aged ? ' aged' : ''}">
+    <button class="close" data-id="${esc(idOf(s))}" aria-label="${esc(words.dismiss)}: ${esc(name)}">×</button>
     ${head}
     <div class="project">${esc(name)}</div>
     <div class="row"><div class="detail">${esc(why)}</div><div class="elapsed">${esc(time)}</div></div>
@@ -111,7 +150,10 @@ function card(s) {
 }
 
 function render() {
-  const all = data.sessions;
+  const all = data.sessions.filter((s) => !isClosed(s));
+  const hiddenCount = data.sessions.length - all.length;
+  $('hidden').hidden = hiddenCount === 0;
+  $('hidden').textContent = words.hidden(hiddenCount);
   // waiting first (longest wait first), then done (most recent first)
   const waiting = all.filter((s) => s.state === 'waiting').sort((a, b) => a.since - b.since);
   const done = all.filter((s) => s.state === 'done').sort((a, b) => b.since - a.since);

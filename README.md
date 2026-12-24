@@ -10,6 +10,8 @@ A board you can read from across the room. It shows which Claude Code sessions a
 
 The chat that needed you most recently is the largest. Each card shows how long the chat has waited and the total time since you made the request. After five minutes bright cards turn dark, and the whole board shifts a little every two minutes, to protect the screen from burn-in. There is no sound.
 
+The × in a card's corner hides it on that device until its state changes, so a chat that needs you comes back.
+
 The board uses the language of the device that shows it: English or Japanese.
 
 ## Install

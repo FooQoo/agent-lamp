@@ -20,6 +20,7 @@
   }
   * { box-sizing: border-box; margin: 0; }
   html, body { height: 100%; background: var(--bg); color: #fff; overflow: hidden; cursor: none; }
+  body.pointer { cursor: auto; }
   body {
     font-family: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
     display: flex; flex-direction: column; gap: 1.6vh; padding: 2vh 2vw;
@@ -33,6 +34,11 @@
   .card.done.aged { background: #031c0d; color: #16b85d; }
   .card { transition: background 3s, color 3s; }
   body { transition: transform 4s ease-in-out; }
+  .card { position: relative; }
+  button { appearance: none; border: 0; background: none; color: inherit; font: inherit; cursor: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .close { position: absolute; top: 0; left: 0; width: max(44px, 6.5vh); height: max(44px, 6.5vh); font-size: 4vh; font-weight: 700; line-height: 1; opacity: .5; }
+  .close:active, body.pointer .close:hover { opacity: 1; }
+  #hidden { align-self: flex-start; min-height: 44px; margin: -1vh 0; padding: 0 1vw; font-size: 2vh; color: #6f7785; }
   .label { font-weight: 800; letter-spacing: .02em; opacity: .75; }
   .project { font-weight: 900; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .detail { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -57,7 +63,7 @@
 
   /* other stopped chats */
   #others { display: grid; grid-template-columns: repeat(auto-fit, minmax(30vw, 1fr)); gap: 1.6vh; flex: 0 0 auto; }
-  #others .card { padding: 1.8vh 2vw; }
+  #others .card { padding: 1.8vh 2vw 1.8vh max(48px, 7vh); }
   #others .label { font-size: 2.4vh; }
   #others .project { font-size: 5.5vh; }
   #others .detail { font-size: 2.8vh; }
@@ -65,12 +71,12 @@
 
   /* working chats: dim strip */
   #working { display: flex; flex-wrap: wrap; gap: 1.2vh; flex: 0 0 auto; }
-  #working .card { flex: 1 1 22vw; padding: 1.4vh 1.6vw; }
+  #working .card { flex: 1 1 22vw; padding: 1.4vh 1.6vw 1.4vh max(48px, 7vh); }
   #working .project { font-size: 3.4vh; }
   #working .detail { font-size: 2.2vh; }
   #working .elapsed { font-size: 2.6vh; }
   body.idle #working { flex: 1 1 auto; align-content: center; }
-  body.idle #working .card { flex: 1 1 40vw; padding: 3vh 2.4vw; }
+  body.idle #working .card { flex: 1 1 40vw; padding: 3vh 2.4vw 3vh max(48px, 7vh); }
   body.idle #working .project { font-size: 7vh; }
   body.idle #working .detail, body.idle #working .elapsed { font-size: 3.6vh; }
 
@@ -85,6 +91,7 @@
   <section id="others"></section>
   <section id="working"></section>
   <div id="empty"></div>
+  <button id="hidden" hidden></button>
   <div id="conn"></div>
   <script src="/board.js"></script>
 </body>
