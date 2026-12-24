@@ -10,8 +10,10 @@ const SHIFT_MS = 120_000;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-function elapsed(since) {
-  const s = Math.max(0, Math.floor((Date.now() + offset - since) / 1000));
+const serverNow = () => Date.now() + offset;
+
+function duration(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
   if (s < 60) return `${s}秒`;
   const m = Math.floor(s / 60);
   if (m < 60) return `${m}分`;
@@ -20,13 +22,13 @@ function elapsed(since) {
 }
 
 // "サブエージェント 3 稼働中（Explore×2・Plan）"
-function subsLine(s) {
+function subsText(s) {
   const list = s.subagents || [];
   if (!list.length) return '';
   const counts = {};
   for (const a of list) counts[a.type] = (counts[a.type] || 0) + 1;
   const kinds = Object.entries(counts).map(([t, n]) => (n > 1 ? `${t}×${n}` : t)).join('・');
-  return `<div class="subs">サブエージェント ${list.length} 稼働中（${esc(kinds)}）</div>`;
+  return `サブエージェント ${list.length} 稼働中（${esc(kinds)}）`;
 }
 
 function card(s) {
@@ -35,13 +37,16 @@ function card(s) {
   const name = s.title || s.project;
   const where = s.title ? s.project : `${src} ${s.session.slice(0, 4)}`;
   const head = s.state === 'working' ? '' : `<div class="label">${LABEL[s.state]}<span class="sid"> · ${esc(where)}</span></div>`;
-  const time = s.state === 'working' ? elapsed(s.since) : `${elapsed(s.since)}前から`;
-  const aged = s.state !== 'working' && Date.now() + offset - s.since > FRESH_MS;
+  // From the request to now, waits included. A finished chat's total stands still.
+  const total = `合計 ${duration((s.state === 'done' ? s.since : serverNow()) - s.startedAt)}`;
+  const working = s.state === 'working';
+  const time = working ? total : `${duration(serverNow() - s.since)}前から`;
+  const aged = s.state !== 'working' && serverNow() - s.since > FRESH_MS;
   return `<div class="card ${s.state}${aged ? ' aged' : ''}">
     ${head}
     <div class="project">${esc(name)}</div>
     <div class="row"><div class="detail">${s.state === 'working' && s.title ? `${esc(s.project)} · ` : ''}${esc(s.detail && s.detail !== LABEL[s.state] ? s.detail : '')}</div><div class="elapsed">${time}</div></div>
-    ${subsLine(s)}
+    <div class="row more"><div class="subs">${subsText(s)}</div><div class="total">${working ? '' : total}</div></div>
   </div>`;
 }
 
@@ -52,7 +57,7 @@ function render() {
   const done = all.filter((s) => s.state === 'done').sort((a, b) => b.since - a.since);
   const working = all.filter((s) => s.state === 'working').sort((a, b) => (a.title || a.project).localeCompare(b.title || b.project));
   // freshly stopped chats take the big slot; aged ones move down (dimmed, never hidden)
-  const isFresh = (s) => Date.now() + offset - s.since <= FRESH_MS;
+  const isFresh = (s) => serverNow() - s.since <= FRESH_MS;
   const ordered = [...waiting, ...done];
   const stopped = [...ordered.filter(isFresh), ...ordered.filter((s) => !isFresh(s))];
 

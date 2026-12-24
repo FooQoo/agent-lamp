@@ -22,6 +22,9 @@ struct Card {
     project: String,
     title: Option<String>,
     status: Status,
+    /// When the current piece of work began. A finished chat that goes on
+    /// begins a new one; waiting for the person does not.
+    started_at: u64,
     /// The time of the newest event applied to `status`.
     last_at: u64,
     subagents: Vec<RunningSubagent>,
@@ -67,6 +70,8 @@ struct CardView<'a> {
     state: State,
     detail: Option<&'a str>,
     since: u64,
+    #[serde(rename = "startedAt")]
+    started_at: u64,
     subagents: Vec<SubagentView<'a>>,
 }
 
@@ -116,6 +121,7 @@ impl Board {
                 detail: detail.clone(),
                 since: at,
             },
+            started_at: at,
             last_at: at,
             subagents: Vec::new(),
             stopped_subagents: BTreeMap::new(),
@@ -149,7 +155,13 @@ impl Board {
             return true;
         }
         if at >= card.last_at {
-            card.interrupted = None;
+            let before = card
+                .interrupted
+                .take()
+                .map_or(card.status.state, |i| i.before.state);
+            if before == State::Done && state != State::Done {
+                card.started_at = at;
+            }
             card.set(state, detail, at);
         }
         true
@@ -191,6 +203,7 @@ impl Board {
                 state: card.status.state,
                 detail: card.status.detail.as_deref(),
                 since: card.status.since,
+                started_at: card.started_at,
                 subagents: card
                     .subagents
                     .iter()
@@ -412,6 +425,23 @@ mod tests {
         assert_eq!(shown(&b).1, "Explore: Write");
         b.apply(&inside("a", State::Working, "", 4), 0);
         assert_eq!(shown(&b), (State::Done, "完了".into(), 2, 1));
+    }
+
+    #[test]
+    fn the_total_time_runs_through_waits_and_starts_again_after_done() {
+        let mut b = board(&[
+            event(State::Working, "", 10),
+            event(State::Waiting, "Bash", 20),
+            event(State::Working, "", 30),
+            event(State::Done, "", 40),
+            sub("a", SubagentStatus::Running, 41),
+            inside("a", State::Waiting, "Write", 42),
+            inside("a", State::Working, "", 43),
+        ]);
+        let started = |b: &Board| b.cards.values().next().unwrap().started_at;
+        assert_eq!(started(&b), 10);
+        b.apply(&event(State::Working, "", 50), 0);
+        assert_eq!(started(&b), 50);
     }
 
     #[test]
