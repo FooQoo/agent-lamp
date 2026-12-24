@@ -6,9 +6,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
+use axum::Router;
 use axum::http::header;
 use axum::response::sse::{self, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
+use axum::routing::get;
 use serde::Serialize;
 use tokio::sync::watch;
 use tokio_stream::StreamExt;
@@ -21,6 +23,9 @@ use crate::foundation::settings::{Settings, VERSION};
 
 const PAGE: &str = include_str!("../../web/index.html");
 const SCRIPT: &str = include_str!("../../web/board.js");
+const ICON_64: &[u8] = include_bytes!("../../web/icon-64.png");
+const ICON_180: &[u8] = include_bytes!("../../web/icon-180.png");
+const ICON_512: &[u8] = include_bytes!("../../web/icon-512.png");
 
 pub(super) struct Shared {
     pub settings: Settings,
@@ -160,6 +165,16 @@ pub(super) async fn page() -> Response {
     file("text/html; charset=utf-8", PAGE)
 }
 
-pub(super) async fn script() -> Response {
+/// The files that are the same for everyone and hold no data.
+pub(super) fn static_files<S: Clone + Send + Sync + 'static>() -> Router<S> {
+    let icon = |bytes: &'static [u8]| get(move || async move { file("image/png", bytes) });
+    Router::new()
+        .route("/board.js", get(script))
+        .route("/icon-64.png", icon(ICON_64))
+        .route("/icon-180.png", icon(ICON_180))
+        .route("/icon-512.png", icon(ICON_512))
+}
+
+async fn script() -> Response {
     file("text/javascript; charset=utf-8", SCRIPT)
 }

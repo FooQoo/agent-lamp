@@ -1,3 +1,5 @@
+<img src="assets/icon.png" alt="A firefly drawn in one line of neon, blue wings and a yellow glowing belly" width="128">
+
 # Agent Lamp
 
 A board you can read from across the room. It shows which Claude Code sessions are working, which wait for you, and which are done. Leave it open on a second screen, an iPad, or a phone.
@@ -35,6 +37,8 @@ After you install or change the plugin, start a new session or run `/reload-plug
 3. In Safari, choose **Share** → **Add to Home Screen** to open it full screen, and set **Auto-Lock** to **Never**.
 
 Add `?lang=en` or `?lang=ja` to the address to choose the language, and `fresh=10` to keep cards bright for ten minutes. The address already has a `?`, so join them with `&`.
+
+On this Mac, the board can also be installed as an app from the browser's address bar or menu. It opens even while the board is stopped, and connects when the board is back.
 
 ## Privacy
 

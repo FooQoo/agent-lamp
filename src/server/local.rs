@@ -11,16 +11,26 @@ use axum::{Json, Router};
 use serde::Deserialize;
 
 use super::pairing;
-use super::shared::{Shared, file, page, script};
+use super::shared::{Shared, file, page, static_files};
 use crate::domain::Event;
 use crate::foundation::settings::{VERSION, is_newer};
 
+const WORKER: &str = include_str!("../../web/sw.js");
+const MANIFEST: &str = include_str!("../../web/manifest.webmanifest");
 const MAX_BODY: usize = 16 * 1024;
 
 pub(super) fn router(shared: Arc<Shared>) -> Router {
     Router::new()
         .route("/", get(page))
-        .route("/board.js", get(script))
+        .merge(static_files())
+        .route(
+            "/sw.js",
+            get(|| async { file("text/javascript; charset=utf-8", WORKER) }),
+        )
+        .route(
+            "/manifest.webmanifest",
+            get(|| async { file("application/manifest+json", MANIFEST) }),
+        )
         .route("/pair", get(pair))
         .route(
             "/v1/stream",

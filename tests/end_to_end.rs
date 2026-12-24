@@ -191,7 +191,8 @@ fn the_network_board_only_shows_and_only_with_the_token() {
     assert_eq!(status("/v1/stream"), 403);
     assert_eq!(status(&format!("/?k={token}")), 200);
     assert_eq!(status("/board.js"), 200);
-    for private in ["/pair", "/v1/sessions"] {
+    assert_eq!(status("/icon-180.png"), 200);
+    for private in ["/pair", "/v1/sessions", "/sw.js", "/manifest.webmanifest"] {
         assert_eq!(status(&format!("{private}?k={token}")), 404);
     }
     let (code, feed) = lamp.get(lan, &format!("/v1/stream?k={token}"));

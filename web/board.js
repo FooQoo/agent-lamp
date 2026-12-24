@@ -115,8 +115,30 @@ function press(target) {
   const next = Object.fromEntries(data.sessions.filter((s) => isClosed(s) || idOf(s) === id).map((s) => [idOf(s), stamp(s)]));
   setClosed(next);
 }
-// Cards are redrawn every second, which can swallow a click, so act on the press.
-document.addEventListener('pointerdown', (e) => { if (e.button === 0) press(e.target); });
+// While a button is held the board is not redrawn, so the button stays under the finger.
+let held = null;
+const buttonAt = (x, y) => document.elementFromPoint(x, y)?.closest('.close, #hidden');
+function letGo() {
+  held?.classList.remove('pressed');
+  held = null;
+}
+document.addEventListener('pointerdown', (e) => {
+  const button = e.target.closest('.close, #hidden');
+  if (!button || e.button !== 0 || held) return;
+  held = button;
+  button.classList.add('pressed');
+});
+document.addEventListener('pointerup', (e) => {
+  const button = held;
+  if (!button || button.dataset.done) return;
+  if (buttonAt(e.clientX, e.clientY) !== button) return letGo(); // slid off: changed their mind
+  button.dataset.done = '1';
+  // A quick tap still shows the glass before the card goes.
+  setTimeout(() => button.closest('.card')?.classList.add('leaving'), 120);
+  setTimeout(() => { delete button.dataset.done; letGo(); press(button); }, 380);
+});
+document.addEventListener('pointercancel', letGo);
+window.addEventListener('blur', letGo);
 document.addEventListener('click', (e) => { if (e.detail === 0) press(e.target); }); // keyboard
 
 // The pointer hides itself while nobody moves it.
@@ -141,7 +163,7 @@ function card(s) {
   const aged = !working && serverNow() - s.since > FRESH_MS;
   const why = [working && s.title && s.project, whyText(s)].filter(Boolean).join(' · ');
   return `<div class="card ${s.state}${aged ? ' aged' : ''}">
-    <button class="close" data-id="${esc(idOf(s))}" aria-label="${esc(words.dismiss)}: ${esc(name)}">×</button>
+    <button class="close" data-id="${esc(idOf(s))}" aria-label="${esc(words.dismiss)}: ${esc(name)}">×<span class="glass"></span></button>
     ${head}
     <div class="project">${esc(name)}</div>
     <div class="row"><div class="detail">${esc(why)}</div><div class="elapsed">${esc(time)}</div></div>
@@ -150,10 +172,11 @@ function card(s) {
 }
 
 function render() {
+  if (held) return;
   const all = data.sessions.filter((s) => !isClosed(s));
   const hiddenCount = data.sessions.length - all.length;
   $('hidden').hidden = hiddenCount === 0;
-  $('hidden').textContent = words.hidden(hiddenCount);
+  $('hidden').firstElementChild.textContent = words.hidden(hiddenCount);
   // waiting first (longest wait first), then done (most recent first)
   const waiting = all.filter((s) => s.state === 'waiting').sort((a, b) => a.since - b.since);
   const done = all.filter((s) => s.state === 'done').sort((a, b) => b.since - a.since);
@@ -191,11 +214,13 @@ function connect() {
     data = next;
     offset = data.now - Date.now();
     $('conn').className = 'ok';
+    $('empty').textContent = words.empty;
     render();
   };
   es.onerror = () => {
     $('conn').className = '';
     $('conn').textContent = words.disconnected;
+    $('empty').textContent = words.disconnected;
   };
 }
 
@@ -208,7 +233,14 @@ setInterval(() => {
 }, SHIFT_MS);
 
 document.documentElement.lang = lang;
-$('empty').textContent = words.empty;
+$('empty').textContent = words.connecting;
 $('conn').textContent = words.connecting;
 connect();
 setInterval(render, 1000);
+
+// Installable on this computer. Elsewhere the board is plain HTTP, where browsers have no
+// service worker; there, Add to Home Screen keeps the private link by itself.
+if (['127.0.0.1', 'localhost'].includes(location.hostname)) {
+  document.head.append(Object.assign(document.createElement('link'), { rel: 'manifest', href: '/manifest.webmanifest' }));
+  navigator.serviceWorker?.register('/sw.js').catch(() => {});
+}

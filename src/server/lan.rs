@@ -10,7 +10,7 @@ use axum::response::Response;
 use axum::routing::get;
 use serde::Deserialize;
 
-use super::shared::{Shared, page, script};
+use super::shared::{Shared, page, static_files};
 
 pub(super) fn router(shared: Arc<Shared>) -> Router {
     Router::new()
@@ -20,8 +20,7 @@ pub(super) fn router(shared: Arc<Shared>) -> Router {
             get(|State(s): State<Arc<Shared>>| async { s.stream() }),
         )
         .route_layer(middleware::from_fn_with_state(shared.clone(), with_token))
-        // The script is the same for everyone and holds no data.
-        .route("/board.js", get(script))
+        .merge(static_files())
         .with_state(shared)
 }
 

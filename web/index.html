@@ -8,6 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Agent Lamp">
 <meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" href="/icon-64.png">
+<link rel="apple-touch-icon" href="/icon-180.png">
 <title>Agent Lamp</title>
 <style>
   :root {
@@ -35,10 +37,21 @@
   .card { transition: background 3s, color 3s; }
   body { transition: transform 4s ease-in-out; }
   .card { position: relative; }
-  button { appearance: none; border: 0; background: none; color: inherit; font: inherit; cursor: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  button { appearance: none; border: 0; background: none; color: inherit; font: inherit; cursor: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   .close { position: absolute; top: 0; left: 0; width: max(44px, 6.5vh); height: max(44px, 6.5vh); font-size: 4vh; font-weight: 700; line-height: 1; opacity: .5; }
-  .close:active, body.pointer .close:hover { opacity: 1; }
-  #hidden { align-self: flex-start; min-height: 44px; margin: -1vh 0; padding: 0 1vw; font-size: 2vh; color: #6f7785; }
+  body.pointer .close:hover, .close.pressed { opacity: 1; }
+  /* a drop of glass swells under the finger; the card melts away when it lets go */
+  .close, #hidden { z-index: 1; }
+  .glass { position: absolute; inset: 0; z-index: -1; border-radius: 999px; opacity: 0; transform: scale(.5);
+    background: linear-gradient(145deg, rgba(255,255,255,.5), rgba(255,255,255,.1) 45%, rgba(255,255,255,.28));
+    -webkit-backdrop-filter: blur(5px) saturate(1.9) brightness(1.15); backdrop-filter: blur(5px) saturate(1.9) brightness(1.15);
+    box-shadow: inset 0 1.5px 1px rgba(255,255,255,.95), inset 0 -1.5px 2px rgba(255,255,255,.45), inset 0 0 14px rgba(255,255,255,.35), 0 6px 20px rgba(0,0,0,.4);
+    transition: transform .4s cubic-bezier(.2,1.9,.4,1), opacity .15s; }
+  .pressed > .glass { opacity: 1; transform: scale(1.4); }
+  #hidden.pressed > .glass { transform: scale(1.06, 1); }
+  .card.leaving { opacity: 0; transform: scale(.94); filter: blur(12px); transition: opacity .26s ease-in, transform .26s ease-in, filter .26s ease-in; }
+  @media (prefers-reduced-motion: reduce) { .glass, .card.leaving { transition: none; } .card.leaving { transform: none; filter: none; } }
+  #hidden { position: relative; align-self: flex-start; min-height: 44px; margin: -1vh 0; padding: 0 1vw; font-size: 2vh; color: #6f7785; }
   .label { font-weight: 800; letter-spacing: .02em; opacity: .75; }
   .project { font-weight: 900; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .detail { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -83,7 +96,7 @@
   #empty { flex: 1; display: none; align-items: center; justify-content: center; color: #6f7785; font-size: 5vh; font-weight: 800; }
   body.empty #empty { display: flex; }
   #conn { position: fixed; right: 1.2vw; bottom: 1vh; font-size: 1.8vh; color: #8a92a0; }
-  #conn.ok { display: none; }
+  #conn.ok, body.empty #conn { display: none; }
 </style>
 </head>
 <body class="empty">
@@ -91,7 +104,7 @@
   <section id="others"></section>
   <section id="working"></section>
   <div id="empty"></div>
-  <button id="hidden" hidden></button>
+  <button id="hidden" hidden><span></span><span class="glass"></span></button>
   <div id="conn"></div>
   <script src="/board.js"></script>
 </body>
