@@ -1,4 +1,54 @@
-const LABEL = { waiting: '待っています', done: '完了', working: '作業中' };
+// The words of each language. To add one, copy `en` under its code.
+const WORDS = {
+  en: {
+    state: { waiting: 'Waiting for you', done: 'Done' },
+    reason: {
+      thinking: () => 'Thinking',
+      tool: (what) => what || 'Using a tool',
+      permission: (what) => (what ? `Allow ${what}?` : 'Permission needed'),
+      question: () => 'Has a question',
+      plan_approval: () => 'Plan ready for approval',
+      input: () => 'Needs input',
+      reply: () => 'Needs a reply',
+      error: (what) => `Stopped by an error${what ? `: ${what}` : ''}`,
+      interrupted: () => 'Interrupted',
+    },
+    seconds: (n) => `${n}s`,
+    minutes: (n) => `${n}m`,
+    hours: (h, m) => `${h}h ${m}m`,
+    ago: (time) => `${time} ago`,
+    total: (time) => `Total ${time}`,
+    subagents: (n, kinds) => `${n} subagent${n === 1 ? '' : 's'} running (${kinds})`,
+    separator: ', ',
+    empty: 'No sessions',
+    connecting: 'Connecting…',
+    disconnected: 'Cannot reach the board. Trying again…',
+  },
+  ja: {
+    state: { waiting: '待っています', done: '完了' },
+    reason: {
+      thinking: () => '考え中',
+      tool: (what) => what || 'ツールを使用中',
+      permission: (what) => (what ? `${what} の許可待ち` : '許可待ち'),
+      question: () => '質問への返事待ち',
+      plan_approval: () => '計画の承認待ち',
+      input: () => '入力待ち',
+      reply: () => '返事待ち',
+      error: (what) => `エラーで停止${what ? `: ${what}` : ''}`,
+      interrupted: () => '中断',
+    },
+    seconds: (n) => `${n}秒`,
+    minutes: (n) => `${n}分`,
+    hours: (h, m) => `${h}時間${m}分`,
+    ago: (time) => `${time}前から`,
+    total: (time) => `合計 ${time}`,
+    subagents: (n, kinds) => `サブエージェント ${n} 稼働中（${kinds}）`,
+    separator: '・',
+    empty: 'セッションはありません',
+    connecting: 'サーバーに接続しています…',
+    disconnected: 'サーバーに接続できません（再接続を試みています）',
+  },
+};
 const SOURCE = { 'claude-code': 'Claude Code', codex: 'Codex' };
 let data = { sessions: [] };
 let offset = 0; // server clock - local clock
@@ -6,6 +56,11 @@ const params = new URLSearchParams(location.search);
 // Burn-in protection: bright fill only for the first N minutes after stopping.
 const FRESH_MS = Number(params.get('fresh') || 5) * 60_000;
 const SHIFT_MS = 120_000;
+// `?lang=` first, then the languages of the device that shows the board.
+const lang = [params.get('lang'), ...navigator.languages]
+  .map((code) => (code || '').toLowerCase().split('-')[0])
+  .find((code) => Object.hasOwn(WORDS, code)) || 'en';
+const words = WORDS[lang];
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -14,39 +69,44 @@ const serverNow = () => Date.now() + offset;
 
 function duration(ms) {
   const s = Math.max(0, Math.floor(ms / 1000));
-  if (s < 60) return `${s}秒`;
+  if (s < 60) return words.seconds(s);
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m}分`;
-  const h = Math.floor(m / 60);
-  return `${h}時間${m % 60}分`;
+  if (m < 60) return words.minutes(m);
+  return words.hours(Math.floor(m / 60), m % 60);
 }
 
-// "サブエージェント 3 稼働中（Explore×2・Plan）"
-function subsText(s) {
-  const list = s.subagents || [];
-  if (!list.length) return '';
-  const counts = {};
-  for (const a of list) counts[a.type] = (counts[a.type] || 0) + 1;
-  const kinds = Object.entries(counts).map(([t, n]) => (n > 1 ? `${t}×${n}` : t)).join('・');
-  return `サブエージェント ${list.length} 稼働中（${esc(kinds)}）`;
+// "3 subagents running (Explore×2, Plan)"
+function subagentsText(s) {
+  const counts = new Map();
+  for (const a of s.subagents) counts.set(a.type, (counts.get(a.type) || 0) + 1);
+  if (!counts.size) return '';
+  const kinds = [...counts].map(([type, n]) => (n > 1 ? `${type}×${n}` : type));
+  return words.subagents(s.subagents.length, kinds.join(words.separator));
+}
+
+function whyText(s) {
+  const why = Object.hasOwn(words.reason, s.reason ?? '') ? words.reason[s.reason](s.detail) : s.detail;
+  return [s.agent, why].filter(Boolean).join(': ');
 }
 
 function card(s) {
-  const src = SOURCE[s.source] || s.source;
+  const working = s.state === 'working';
   // big text: the chat's name when known, otherwise the folder; the folder goes in the small line
   const name = s.title || s.project;
-  const where = s.title ? s.project : `${src} ${s.session.slice(0, 4)}`;
-  const head = s.state === 'working' ? '' : `<div class="label">${LABEL[s.state]}<span class="sid"> · ${esc(where)}</span></div>`;
+  const where = s.title ? s.project : `${SOURCE[s.source] || s.source} ${s.session.slice(0, 4)}`;
+  const head = working ? '' : `<div class="label">${esc(words.state[s.state])}<span class="sid"> · ${esc(where)}</span></div>`;
   // From the request to now, waits included. A finished chat's total stands still.
-  const total = `合計 ${duration((s.state === 'done' ? s.since : serverNow()) - s.startedAt)}`;
-  const working = s.state === 'working';
-  const time = working ? total : `${duration(serverNow() - s.since)}前から`;
-  const aged = s.state !== 'working' && serverNow() - s.since > FRESH_MS;
+  const total = words.total(duration((s.state === 'done' ? s.since : serverNow()) - s.startedAt));
+  // First seen when it was already done: how long it took is not known.
+  const unseen = s.state === 'done' && s.since === s.startedAt;
+  const time = working ? total : words.ago(duration(serverNow() - s.since));
+  const aged = !working && serverNow() - s.since > FRESH_MS;
+  const why = [working && s.title && s.project, whyText(s)].filter(Boolean).join(' · ');
   return `<div class="card ${s.state}${aged ? ' aged' : ''}">
     ${head}
     <div class="project">${esc(name)}</div>
-    <div class="row"><div class="detail">${s.state === 'working' && s.title ? `${esc(s.project)} · ` : ''}${esc(s.detail && s.detail !== LABEL[s.state] ? s.detail : '')}</div><div class="elapsed">${time}</div></div>
-    <div class="row more"><div class="subs">${subsText(s)}</div><div class="total">${working ? '' : total}</div></div>
+    <div class="row"><div class="detail">${esc(why)}</div><div class="elapsed">${esc(time)}</div></div>
+    <div class="row more"><div class="subs">${esc(subagentsText(s))}</div><div class="total">${working || unseen ? '' : esc(total)}</div></div>
   </div>`;
 }
 
@@ -83,14 +143,17 @@ function connect() {
   const k = params.get('k');
   const es = new EventSource(k ? `/v1/stream?k=${encodeURIComponent(k)}` : '/v1/stream');
   es.onmessage = (e) => {
-    data = JSON.parse(e.data);
+    const next = JSON.parse(e.data);
+    // A replaced server comes with its own page: load that one.
+    if (data.version && data.version !== next.version) return location.reload();
+    data = next;
     offset = data.now - Date.now();
     $('conn').className = 'ok';
     render();
   };
   es.onerror = () => {
     $('conn').className = '';
-    $('conn').textContent = 'サーバーに接続できません（再接続を試みています）';
+    $('conn').textContent = words.disconnected;
   };
 }
 
@@ -102,5 +165,8 @@ setInterval(() => {
   document.body.style.transform = `translate(${x}vw, ${y}vh)`;
 }, SHIFT_MS);
 
+document.documentElement.lang = lang;
+$('empty').textContent = words.empty;
+$('conn').textContent = words.connecting;
 connect();
 setInterval(render, 1000);

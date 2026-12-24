@@ -4,7 +4,7 @@
 use serde_json::Value;
 
 use super::{Report, title};
-use crate::domain::{Event, State, Subagent, SubagentStatus};
+use crate::domain::{Event, Reason, State, Subagent, SubagentStatus};
 
 fn field<'a>(payload: &'a Value, key: &str) -> Option<&'a str> {
     payload.get(key)?.as_str().filter(|v| !v.is_empty())
@@ -43,9 +43,14 @@ fn event(payload: &Value, at: u64) -> Option<Event> {
         });
         return Some(event);
     }
-    let (state, detail) = state(name, payload)?;
+    let (state, reason) = state(name, payload)?;
     event.state = Some(state);
-    event.detail = detail;
+    event.reason = reason;
+    event.detail = match reason {
+        Some(Reason::Tool | Reason::Permission) => tool(payload),
+        Some(Reason::Error) => field(payload, "error").map(Into::into),
+        _ => None,
+    };
     // Tool events are frequent, and the board remembers the name.
     if !matches!(name, "PreToolUse" | "PostToolUse" | "PostToolUseFailure") {
         event.title = field(payload, "session_title")
@@ -55,49 +60,42 @@ fn event(payload: &Value, at: u64) -> Option<Event> {
     Some(event)
 }
 
-fn state(name: &str, payload: &Value) -> Option<(State, Option<String>)> {
-    let waiting = |what: &str| Some((State::Waiting, Some(what.to_owned())));
-    let working = |what: String| Some((State::Working, Some(what)));
+fn state(name: &str, payload: &Value) -> Option<(State, Option<Reason>)> {
+    let waiting = |reason| Some((State::Waiting, Some(reason)));
+    let working = |reason| Some((State::Working, Some(reason)));
+    let tool = field(payload, "tool_name");
     match name {
         "UserPromptSubmit" | "PostToolUse" | "PostToolUseFailure" | "PermissionDenied" => {
-            working("考え中".into())
+            working(Reason::Thinking)
         }
-        "PreToolUse" => match field(payload, "tool_name") {
-            Some("AskUserQuestion") => waiting("質問への返事待ち"),
-            Some("ExitPlanMode") => waiting("計画の承認待ち"),
-            _ => working(tool(payload)),
+        "PreToolUse" | "PermissionRequest" => match tool {
+            Some("AskUserQuestion") => waiting(Reason::Question),
+            Some("ExitPlanMode") => waiting(Reason::PlanApproval),
+            _ if name == "PreToolUse" => working(Reason::Tool),
+            _ => waiting(Reason::Permission),
         },
-        "PermissionRequest" => waiting(&match field(payload, "tool_name") {
-            Some("AskUserQuestion") => "質問への返事待ち".into(),
-            Some("ExitPlanMode") => "計画の承認待ち".into(),
-            _ => format!("{} の許可待ち", tool(payload)),
-        }),
         "Notification" => match field(payload, "notification_type")? {
             "permission_prompt" => Some((State::Waiting, None)),
-            "elicitation_dialog" | "elicitation_url_dialog" => waiting("入力待ち"),
-            "agent_needs_input" => waiting("返事待ち"),
+            "elicitation_dialog" | "elicitation_url_dialog" => waiting(Reason::Input),
+            "agent_needs_input" => waiting(Reason::Reply),
             _ => None,
         },
-        "Elicitation" => waiting("MCPの入力待ち"),
-        "Stop" => Some((State::Done, Some("完了".into()))),
-        "Interrupt" => Some((State::Done, Some("中断".into()))),
-        "StopFailure" => waiting(&format!(
-            "エラーで停止: {}",
-            field(payload, "error").unwrap_or("unknown")
-        )),
+        "Elicitation" => waiting(Reason::Input),
+        "Stop" => Some((State::Done, None)),
+        "Interrupt" => Some((State::Done, Some(Reason::Interrupted))),
+        "StopFailure" => waiting(Reason::Error),
         "SessionEnd" => Some((State::Ended, None)),
         _ => None,
     }
 }
 
-fn tool(payload: &Value) -> String {
-    match field(payload, "tool_name") {
-        Some(name) => match name.strip_prefix("mcp__") {
-            Some(rest) => format!("MCP {}", rest.split("__").next().unwrap_or_default()),
-            None => name.to_owned(),
-        },
-        None => "ツール".into(),
-    }
+/// The tool's name; for an MCP tool, its server.
+fn tool(payload: &Value) -> Option<String> {
+    let name = field(payload, "tool_name")?;
+    Some(match name.strip_prefix("mcp__") {
+        Some(rest) => format!("MCP {}", rest.split("__").next().unwrap_or_default()),
+        None => name.to_owned(),
+    })
 }
 
 /// The folder's name. A Claude Code worktree counts as its repository.
@@ -124,17 +122,20 @@ mod tests {
         p
     }
 
-    fn detail(name: &str, extra: Value) -> (State, String) {
-        let e = event(&payload(name, extra), 1).unwrap();
-        (e.state.unwrap(), e.detail.unwrap_or_default())
-    }
-
     #[test]
     fn names_what_the_chat_waits_for() {
-        let request = |tool: &str| detail("PermissionRequest", json!({ "tool_name": tool }));
-        assert_eq!(request("Bash"), (State::Waiting, "Bash の許可待ち".into()));
-        assert_eq!(request("AskUserQuestion").1, "質問への返事待ち");
-        assert_eq!(request("mcp__pencil__execute").1, "MCP pencil の許可待ち");
+        let request = |tool: &str| {
+            let e = event(
+                &payload("PermissionRequest", json!({ "tool_name": tool })),
+                1,
+            )
+            .unwrap();
+            assert_eq!(e.state, Some(State::Waiting));
+            (e.reason.unwrap(), e.detail.unwrap_or_default())
+        };
+        assert_eq!(request("Bash"), (Reason::Permission, "Bash".into()));
+        assert_eq!(request("AskUserQuestion").0, Reason::Question);
+        assert_eq!(request("mcp__pencil__execute").1, "MCP pencil");
     }
 
     #[test]

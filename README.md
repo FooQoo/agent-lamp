@@ -1,93 +1,86 @@
-# agent-lamp
+# Agent Lamp
 
-コーディングエージェントのセッションが止まったことを、離れた画面（Sidecar の iPad など）で知らせるステータス表示。
+A board you can read from across the room. It shows which Claude Code sessions are working, which wait for you, and which are done. Leave it open on a second screen, an iPad, or a phone.
 
-- 青（暗め）: 作業中 / 黄: 許可や返事を待っている / 緑: 完了
-- 止まった直後のセッションを一番大きく表示する。音は鳴らさない
-- 焼き付き対策: 黄・緑の明るい塗りは止まってから5分だけ（`?fresh=分` で変更）。その後は暗い背景に色文字へ落とし、大きな枠は新しく止まったものに譲る（消しはしない）。画面全体は2分ごとに少しずつずれる。時計や固定の枠・見出しは置かない
-- サーバーは `127.0.0.1:47615` だけで待ち受ける。会話本文・コマンド・ツール入力はアダプタで落とし、サーバーには送らない
+[日本語](README.ja.md)
 
-## 起動
+- **Yellow**: waiting for you, with the reason: a permission, a question, or a plan to approve.
+- **Green**: done.
+- **Dark blue**: working, with the current tool and the subagents that are running.
 
-ログイン時に自動で立ち上がる（launchd、落ちても10秒ほどで再起動）。
+The chat that needed you most recently is the largest. Each card shows how long the chat has waited and the total time since you made the request. After five minutes bright cards turn dark, and the whole board shifts a little every two minutes, to protect the screen from burn-in. There is no sound.
 
-```sh
-scripts/autostart.sh install    # 自動起動を設定して今すぐ起動
-scripts/autostart.sh status     # 動いているか
-scripts/autostart.sh stop       # 止める（次のログインでまた立ち上がる）
-scripts/autostart.sh start      # 止めたあとに再開
-scripts/autostart.sh uninstall  # 自動起動を外す
-```
+The board uses the language of the device that shows it: English or Japanese.
 
-ログは `~/Library/Logs/agent-lamp.log`。Node のバージョンを変えたら `install` をやり直す。自動起動を使わずに手で動かすなら `npm start`。
+## Install
 
-ブラウザで <http://127.0.0.1:47615/> を開き、ウィンドウを Sidecar の画面へ移して全画面にする（Safari / Chrome で ⌃⌘F）。
+Agent Lamp is a Claude Code plugin for macOS (Apple silicon and Intel). It is not released yet; see [Development](#development) to run it from this repository.
 
-偽データで見た目を確認する:
+You do not edit any settings by hand. At the first session, the plugin downloads the program for your Mac in the background and checks it against the checksum in the plugin. The board starts by itself when a session does something, and stops after 30 minutes with no cards and no open page.
 
-```sh
-npm run demo        # 5件のサンプル
-npm run demo:loop   # 1件を 作業中→許可待ち→作業中→完了 と5秒ごとに切り替える
-npm run demo:clear  # サンプルを消す
-```
-
-## iPad で見る（家の Wi-Fi）
-
-Sidecar を使わず、iPad の Safari で直接ボードを開く。Mac の画面が消えていても見られ、Mac がスリープから戻れば自動で再接続する。
-
-```sh
-scripts/autostart.sh qr    # Mac に QR を出す → iPad のカメラで読み取る
-scripts/autostart.sh url   # URL を表示してクリップボードにコピー（ユニバーサルクリップボードで iPad に貼れる）
-```
-
-- Wi-Fi に出すのは見るだけの画面（ポート 47616）。状態の書き込みは Mac の中（127.0.0.1:47615）だけ
-- URL の `k=` が合言葉。ないか違えば 403。合言葉は `~/.config/agent-lamp/token`（初回起動時に作成）。変えたいときはこのファイルを消して `scripts/autostart.sh install`
-- iPad では Safari の共有メニューから「ホーム画面に追加」すると全画面で開ける。設定 > 画面表示と明るさ > 自動ロック を「しない」に
-- 初回、macOS が node の受信接続を許可するか聞いてきたら「許可」
-- Wi-Fi に出したくないときは、`scripts/autostart.sh` の plist から `AGENT_LAMP_LAN` を外して `install`
-
-## 止め方
-
-`scripts/autostart.sh stop`（手で `npm start` した場合は Ctrl+C）。サーバーが止まっていても Claude Code には影響しない（hook は裏で動き、送信は1秒で諦めて常に正常終了する）。
-
-## Claude Code の hooks
-
-```sh
-scripts/hooks.sh diff        # ~/.claude/settings.json への変更差分を見る
-scripts/hooks.sh install     # 追加する（既存の hooks は残す。バックアップ: settings.json.bak-agent-lamp）
-scripts/hooks.sh uninstall   # agent-lamp の hooks だけを外す
-```
-
-状態の対応:
-
-| hook | 状態 |
+| Command | What it does |
 |---|---|
-| UserPromptSubmit / PreToolUse / PostToolUse / PostToolUseFailure / PermissionDenied | 作業中 |
-| PermissionRequest、Notification(permission_prompt) | 許可待ち |
-| PreToolUse(AskUserQuestion / ExitPlanMode)、Elicitation、Notification(elicitation_*, agent_needs_input) | 返事待ち |
-| StopFailure | エラーで停止（黄） |
-| Stop / Interrupt | 完了 / 中断（緑） |
-| SessionEnd | 表示から消す |
-| SubagentStart / SubagentStop | カードに「サブエージェント N 稼働中（種類）」を出す。サブエージェント内のツール操作はメインの状態を変えない（許可待ちだけはメインを黄色にする） |
+| `/agent-lamp:open` | Opens the board, and starts it if needed |
+| `/agent-lamp:pair` | Shows a QR code to open the board on an iPad or phone |
+| `/agent-lamp:stop` | Stops the board until you open it again |
 
-大きく出すのはチャットの名前。hook に渡る `session_title`（`/rename` などで付けた名前）を優先し、なければ会話記録（transcript）の末尾 8MB にある `custom-title` / `ai-title` の記録から取る。取れなければフォルダ名を出す。会話記録の形式は公開仕様ではないので、Claude Code の更新で取れなくなったらフォルダ名に戻る。
+After you install or change the plugin, start a new session or run `/reload-plugins` in the open ones.
 
-6時間イベントがないセッションは自動で消える（`AGENT_LAMP_TTL_HOURS` で変更）。
+## Show it on an iPad or phone
 
-## 他のエージェントを足す
+1. Run `/plugin configure agent-lamp@agent-lamp`, turn on **Show on home network**, and start a new session.
+2. Run `/agent-lamp:pair` and scan the code. The device has to be on the same Wi-Fi.
+3. In Safari, choose **Share** → **Add to Home Screen** to open it full screen, and set **Auto-Lock** to **Never**.
 
-共通の入口に、次の形の JSON（1件または配列）を POST する。
+Add `?lang=en` or `?lang=ja` to the address to choose the language, and `fresh=10` to keep cards bright for ten minutes. The address already has a `?`, so join them with `&`.
+
+## Privacy
+
+- The board receives the folder's name, the chat's name, tool names, and the kinds of subagents. Prompts, answers, commands, and other tool input never leave the hook.
+- Events are accepted only from this machine. Nothing is sent to the internet except the download of the program.
+- The network board is off by default. It is read-only and needs the private link. It uses plain HTTP, so turn it on only on a network you trust. To make a new link, delete `~/.config/agent-lamp/token` and restart the board.
+
+## Other agents
+
+Any program on this machine can send events:
 
 ```http
 POST http://127.0.0.1:47615/v1/events
 Content-Type: application/json
 
-{"source": "codex", "session": "<id>", "project": "<フォルダ名>", "title": "<チャットの名前（省略可）>", "state": "working|waiting|done|ended", "detail": "短い説明", "at": 1798000000000}
+{"source": "my-agent", "session": "42", "project": "shop", "title": "Fix the checkout page",
+ "state": "waiting", "reason": "permission", "detail": "Bash", "at": 1798000000000}
 ```
 
-サブエージェントは `{"source": ..., "session": ..., "subagent": {"id": "<id>", "type": "Explore", "status": "running|stopped"}}` で開始・終了を送る。サブエージェントの中で起きたイベントには `"agent": "<id>"` を付ける。
+- `state`: `working`, `waiting`, `done`, or `ended`, which removes the card.
+- `reason` (optional): `thinking`, `tool`, `permission`, `question`, `plan_approval`, `input`, `reply`, `error`, or `interrupted`. `detail` is the tool or the error code.
+- `at` (optional): Unix milliseconds. Events that arrive late are put in order by it.
+- A subagent: `"subagent": {"id": "a1", "type": "Explore", "status": "running"}`, later `"stopped"`. Events from inside it carry `"agent": "a1"`.
 
-```text
+## Development
+
+```sh
+cargo test
+cargo clippy --all-targets -- -D warnings
+claude plugin validate plugins/agent-lamp
 ```
 
-`at` はミリ秒。古い `at` のイベントは無視するので、非同期に届いても順序が崩れない。エージェントごとの変換は `adapters/` に置く。
+Run the plugin from this repository with your own build. The other home and port keep it apart from the board you use:
+
+```sh
+cargo build
+AGENT_LAMP_BIN="$PWD/target/debug/agent-lamp" AGENT_LAMP_HOME=/tmp/agent-lamp AGENT_LAMP_PORT=48615 \
+  claude --plugin-dir plugins/agent-lamp
+```
+
+`agent-lamp demo` shows sample cards. `scripts/package.sh` builds the release archives and writes their checksums into the plugin; `url` in `plugins/agent-lamp/release.conf` says where to download them.
+
+A module uses only the layers below it, and `tests/module_directions.rs` checks that:
+
+| Layer | Modules |
+|---|---|
+| Entrances | `cli`, `server`, `agent` (the hook), and their helper `autostart` |
+| Domain | `domain`: events and the rules of the board, without I/O |
+| Foundation | `foundation`: settings, clock, files, the local HTTP client |
+
+To add a language, add it to `WORDS` in `web/board.js` and `src/server/pairing.rs`.

@@ -101,9 +101,12 @@ async fn sessions(State(shared): State<Arc<Shared>>) -> Response {
     file("application/json", shared.snapshot())
 }
 
-async fn pair(State(shared): State<Arc<Shared>>) -> Response {
+async fn pair(State(shared): State<Arc<Shared>>, headers: HeaderMap) -> Response {
+    let accept = headers
+        .get(header::ACCEPT_LANGUAGE)
+        .and_then(|v| v.to_str().ok());
     file(
         "text/html; charset=utf-8",
-        pairing::page(&shared.settings, &shared.token),
+        pairing::page(&shared.settings, &shared.token, accept.unwrap_or_default()),
     )
 }

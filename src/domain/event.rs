@@ -11,7 +11,10 @@ pub struct Event {
     /// The chat's name. May be sent only now and then; the board keeps the last one.
     pub title: Option<String>,
     pub state: Option<State>,
-    /// A short label such as a tool name. Never conversation text or tool input.
+    /// Why it is in this state. A page puts it into words in its own language.
+    pub reason: Option<Reason>,
+    /// A name that goes with the reason, such as a tool or an error code. Never
+    /// conversation text or tool input.
     pub detail: Option<String>,
     /// A subagent that started or stopped.
     pub subagent: Option<Subagent>,
@@ -28,6 +31,23 @@ pub enum State {
     Waiting,
     Done,
     Ended,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Reason {
+    Thinking,
+    /// Uses the tool in `detail`.
+    Tool,
+    /// Asks to use the tool in `detail`.
+    Permission,
+    Question,
+    PlanApproval,
+    Input,
+    Reply,
+    /// Stopped by the error in `detail`.
+    Error,
+    Interrupted,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

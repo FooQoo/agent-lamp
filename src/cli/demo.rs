@@ -13,30 +13,38 @@ pub(super) fn run(settings: &Settings, clear: bool) -> ExitCode {
         return super::fail("the board did not start");
     }
     let now = now_ms();
-    let card = |id: &str, project: &str, title: &str, state: &str, detail: &str, minutes: u64| {
+    let card = |id: &str,
+                project: &str,
+                title: &str,
+                state: &str,
+                reason: &str,
+                detail: &str,
+                minutes: u64| {
         json!({ "source": "demo", "session": id, "project": project, "title": title,
-                "state": if clear { "ended" } else { state }, "detail": detail,
+                "state": if clear { "ended" } else { state }, "reason": Some(reason).filter(|r| !r.is_empty()), "detail": detail,
                 "at": if clear { now } else { now - minutes * 60_000 } })
     };
     let mut events = vec![
         card(
             "1",
             "shop",
-            "決済画面の修正",
+            "Fix the checkout page",
             "waiting",
-            "Bash の許可待ち",
+            "permission",
+            "Bash",
             1,
         ),
-        card("2", "blog", "記事の下書き", "done", "完了", 3),
+        card("2", "blog", "Draft the article", "done", "", "", 3),
         card(
             "3",
             "api",
-            "検索を速くする",
+            "Make search faster",
             "waiting",
-            "質問への返事待ち",
+            "question",
+            "",
             9,
         ),
-        card("4", "app", "テストの追加", "working", "Edit", 4),
+        card("4", "app", "Add tests", "working", "tool", "Edit", 4),
     ];
     if !clear {
         for (id, kind) in [("a", "Explore"), ("b", "Explore"), ("c", "Plan")] {

@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::event::{Event, State, SubagentStatus};
+use super::event::{Event, Reason, State, SubagentStatus};
 
 /// A subagent that has been quiet this long is dropped: its stop event was lost.
 pub const SUBAGENT_QUIET_MS: u64 = 30 * 60_000;
@@ -36,8 +36,24 @@ struct Card {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct Status {
     state: State,
-    detail: Option<String>,
+    #[serde(flatten)]
+    why: Why,
     since: u64,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct Why {
+    reason: Option<Reason>,
+    detail: Option<String>,
+    /// The kind of the subagent that waits, when it is not the chat itself.
+    agent: Option<String>,
+}
+
+impl Why {
+    fn is_unknown(&self) -> bool {
+        self.reason.is_none() && self.detail.is_none()
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -68,7 +84,8 @@ struct CardView<'a> {
     project: &'a str,
     title: Option<&'a str>,
     state: State,
-    detail: Option<&'a str>,
+    #[serde(flatten)]
+    why: &'a Why,
     since: u64,
     #[serde(rename = "startedAt")]
     started_at: u64,
@@ -110,7 +127,11 @@ impl Board {
             return true;
         }
 
-        let detail = optional(&event.detail, 80);
+        let why = Why {
+            reason: event.reason,
+            detail: optional(&event.detail, 80),
+            agent: None,
+        };
         let card = self.cards.entry(key).or_insert_with(|| Card {
             source,
             session,
@@ -118,7 +139,7 @@ impl Board {
             title: None,
             status: Status {
                 state: event.state.unwrap_or(State::Working),
-                detail: detail.clone(),
+                why: why.clone(),
                 since: at,
             },
             started_at: at,
@@ -146,12 +167,12 @@ impl Board {
                 return true;
             }
             if card.subagents.iter().any(|running| &running.id == agent) {
-                card.event_in_subagent(agent, state, detail, at);
+                card.event_in_subagent(agent, state, why, at);
                 return true;
             }
         }
         // A bare notice that something waits adds nothing to a card that says what.
-        if state == State::Waiting && detail.is_none() && card.status.state == state {
+        if state == State::Waiting && why.is_unknown() && card.status.state == state {
             return true;
         }
         if at >= card.last_at {
@@ -162,7 +183,7 @@ impl Board {
             if before == State::Done && state != State::Done {
                 card.started_at = at;
             }
-            card.set(state, detail, at);
+            card.set(state, why, at);
         }
         true
     }
@@ -201,7 +222,7 @@ impl Board {
                 project: &card.project,
                 title: card.title.as_deref(),
                 state: card.status.state,
-                detail: card.status.detail.as_deref(),
+                why: &card.status.why,
                 since: card.status.since,
                 started_at: card.started_at,
                 subagents: card
@@ -226,16 +247,16 @@ impl Card {
             .fold(self.last_at, u64::max)
     }
 
-    /// The same state keeps its start time, and its detail when no new one came.
-    fn set(&mut self, state: State, detail: Option<String>, at: u64) {
+    /// The same state keeps its start time, and its reason when no new one came.
+    fn set(&mut self, state: State, why: Why, at: u64) {
         if self.status.state != state {
             self.status = Status {
                 state,
-                detail,
+                why,
                 since: at,
             };
-        } else if detail.is_some() {
-            self.status.detail = detail;
+        } else if !why.is_unknown() {
+            self.status.why = why;
         }
         self.last_at = self.last_at.max(at);
     }
@@ -269,7 +290,7 @@ impl Card {
 
     /// Work inside a subagent leaves the chat's own state alone, except when
     /// the person has to answer the subagent.
-    fn event_in_subagent(&mut self, id: &str, state: State, detail: Option<String>, at: u64) {
+    fn event_in_subagent(&mut self, id: &str, state: State, why: Why, at: u64) {
         let Some(agent) = self.subagents.iter_mut().find(|a| a.id == id) else {
             return;
         };
@@ -288,8 +309,8 @@ impl Card {
                     Some(earlier) => earlier.before,
                     None => self.status.clone(),
                 };
-                let what = detail.unwrap_or_else(|| "確認待ち".into());
-                self.set(State::Waiting, Some(format!("{kind}: {what}")), at);
+                let agent = Some(kind);
+                self.set(State::Waiting, Why { agent, ..why }, at);
                 self.interrupted = Some(Interrupted {
                     agent: id.to_owned(),
                     before,
@@ -367,7 +388,7 @@ mod tests {
         let c = board.cards.values().next().expect("a card");
         (
             c.status.state,
-            c.status.detail.clone().unwrap_or_default(),
+            c.status.why.detail.clone().unwrap_or_default(),
             c.status.since,
             c.subagents.len(),
         )
@@ -419,12 +440,14 @@ mod tests {
     fn an_answered_subagent_gives_the_card_back_its_earlier_state() {
         let mut b = board(&[
             sub("a", SubagentStatus::Running, 1),
-            event(State::Done, "完了", 2),
+            event(State::Done, "end", 2),
             inside("a", State::Waiting, "Write", 3),
         ]);
-        assert_eq!(shown(&b).1, "Explore: Write");
+        let why = &b.cards.values().next().unwrap().status.why;
+        assert_eq!(why.agent.as_deref(), Some("Explore"));
+        assert_eq!(why.detail.as_deref(), Some("Write"));
         b.apply(&inside("a", State::Working, "", 4), 0);
-        assert_eq!(shown(&b), (State::Done, "完了".into(), 2, 1));
+        assert_eq!(shown(&b), (State::Done, "end".into(), 2, 1));
     }
 
     #[test]

@@ -52,39 +52,91 @@ fn address() -> Option<IpAddr> {
     socket.local_addr().ok().map(|a| a.ip())
 }
 
-pub(super) fn page(settings: &Settings, token: &str) -> String {
-    let content = if settings.lan {
-        let urls: Vec<String> = hosts()
-            .iter()
-            .map(|host| format!("http://{host}:{}/?k={token}", settings.lan_port()))
-            .collect();
-        match urls.first().map(|url| (url, QrCode::new(url))) {
-            Some((_, Ok(code))) => {
-                let image = code.render::<svg::Color>().min_dimensions(360, 360).build();
-                let image = image
-                    .split_once("?>")
-                    .map_or(image.as_str(), |(_, svg)| svg);
-                let links: String = urls
-                    .iter()
-                    .map(|u| format!("<p><code>{u}</code></p>"))
-                    .collect();
-                format!(
-                    "<h1>iPadやスマートフォンで読み取ってください</h1>{image}\
-                     <p>同じWi-Fiにつないだ端末で開けます。開けないときは下のURLを試してください。</p>{links}\
-                     <p>このURLを知っている人は、ボードを見られます。</p>"
-                )
-            }
-            _ => "<h1>ネットワークにつながっていません</h1>".to_owned(),
+struct Words {
+    lang: &'static str,
+    scan: &'static str,
+    same_network: &'static str,
+    private: &'static str,
+    offline: &'static str,
+    off: &'static str,
+    how_to_turn_on: &'static str,
+    open_board: &'static str,
+}
+
+/// The first is used when the browser asks for none of them.
+const WORDS: &[Words] = &[
+    Words {
+        lang: "en",
+        scan: "Scan this with your iPad or phone",
+        same_network: "The device has to be on the same Wi-Fi. If it does not open, try these links.",
+        private: "Anyone who has this link can see the board.",
+        offline: "This computer is not on a network",
+        off: "Showing the board to other devices is off",
+        how_to_turn_on: "Turn on “Show on home network” in the plugin's settings in Claude Code, then start a new session.",
+        open_board: "Open the board",
+    },
+    Words {
+        lang: "ja",
+        scan: "iPadやスマートフォンで読み取ってください",
+        same_network: "同じWi-Fiにつないだ端末で開けます。開けないときは下のURLを試してください。",
+        private: "このURLを知っている人は、ボードを見られます。",
+        offline: "ネットワークにつながっていません",
+        off: "ほかの端末への表示はオフです",
+        how_to_turn_on: "Claude Codeのプラグインの設定で「Show on home network」をオンにし、新しいセッションを始めてください。",
+        open_board: "ボードを開く",
+    },
+];
+
+/// `accept` is the browser's Accept-Language; browsers list the preferred one first.
+fn words(accept: &str) -> &'static Words {
+    accept
+        .split(',')
+        .filter_map(|entry| entry.trim().split(['-', ';']).next())
+        .find_map(|lang| WORDS.iter().find(|w| w.lang.eq_ignore_ascii_case(lang)))
+        .unwrap_or(&WORDS[0])
+}
+
+pub(super) fn page(settings: &Settings, token: &str, accept_language: &str) -> String {
+    let w = words(accept_language);
+    let urls: Vec<String> = hosts()
+        .iter()
+        .map(|host| format!("http://{host}:{}/?k={token}", settings.lan_port()))
+        .collect();
+    let content = match urls.first().map(QrCode::new) {
+        _ if !settings.lan => format!("<h1>{}</h1><p>{}</p>", w.off, w.how_to_turn_on),
+        Some(Ok(code)) => {
+            let image = code.render::<svg::Color>().min_dimensions(360, 360).build();
+            let image = image
+                .split_once("?>")
+                .map_or(image.as_str(), |(_, svg)| svg);
+            let links: String = urls
+                .iter()
+                .map(|u| format!("<p><code>{u}</code></p>"))
+                .collect();
+            format!(
+                "<h1>{}</h1>{image}<p>{}</p>{links}<p>{}</p>",
+                w.scan, w.same_network, w.private
+            )
         }
-    } else {
-        "<h1>ほかの端末への表示はオフです</h1>\
-         <p>Claude Codeのプラグインの設定で「Show on home network」をオンにし、新しいセッションを始めてください。</p>"
-            .to_owned()
+        _ => format!("<h1>{}</h1>", w.offline),
     };
     format!(
-        "<!DOCTYPE html><html lang=\"ja\"><meta charset=\"utf-8\"><title>Agent Lamp</title>\
+        "<!DOCTYPE html><html lang=\"{}\"><meta charset=\"utf-8\"><title>Agent Lamp</title>\
          <style>body{{font-family:system-ui,sans-serif;background:#fff;color:#111;text-align:center;\
          padding:4vh 4vw}}svg{{width:min(60vh,90vw);height:auto}}code{{word-break:break-all}}</style>\
-         <body>{content}<p><a href=\"/\">ボードを開く</a></p></body></html>"
+         <body>{content}<p><a href=\"/\">{}</a></p></body></html>",
+        w.lang, w.open_board
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::words;
+
+    #[test]
+    fn the_first_language_we_have_is_used() {
+        assert_eq!(words("fr-FR, ja-JP;q=0.9, en;q=0.8").lang, "ja");
+        assert_eq!(words("en-US,ja;q=0.5").lang, "en");
+        assert_eq!(words("").lang, "en");
+    }
 }

@@ -9,14 +9,15 @@ use std::time::Duration;
 use axum::http::header;
 use axum::response::sse::{self, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
+use serde::Serialize;
 use tokio::sync::watch;
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::WatchStream;
 
-use crate::domain::{Board, Event};
+use crate::domain::{Board, Event, Snapshot};
 use crate::foundation::clock::now_ms;
 use crate::foundation::files;
-use crate::foundation::settings::Settings;
+use crate::foundation::settings::{Settings, VERSION};
 
 const PAGE: &str = include_str!("../../web/index.html");
 const SCRIPT: &str = include_str!("../../web/board.js");
@@ -112,8 +113,20 @@ impl Shared {
     }
 }
 
+/// What a page receives. It reloads itself when the version changes.
+#[derive(Serialize)]
+struct Update<'a> {
+    version: &'static str,
+    #[serde(flatten)]
+    board: Snapshot<'a>,
+}
+
 fn render(board: &Board) -> String {
-    serde_json::to_string(&board.snapshot(now_ms())).unwrap_or_default()
+    let update = Update {
+        version: VERSION,
+        board: board.snapshot(now_ms()),
+    };
+    serde_json::to_string(&update).unwrap_or_default()
 }
 
 /// Counts an open board page for as long as its stream lives.
