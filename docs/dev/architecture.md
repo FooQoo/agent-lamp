@@ -5,7 +5,7 @@ flowchart LR
     C["Claude Code"] -- hook --> P["agent-lamp hook"]
     X["Codex"] -- hook --> P
     P -- event --> S["Board server<br/>127.0.0.1:47615"]
-    S -- live updates --> M["Browser on the Mac"]
+    S -- live updates --> M["Browser on the computer"]
     S -- "read-only, with the private link" --> I["iPad or phone<br/>port 47616"]
 ```
 
@@ -51,3 +51,16 @@ The plugin folder holds no program, only what fetches and calls it:
 | `scripts/` | Download the program, check it, and run it |
 | `release.conf` | The version and checksums of the program |
 | `skills/board/` | A thin entry: it runs `agent-lamp skills`, which prints the instructions, so they always match the program |
+
+## Hooks on Windows
+
+A hook command has to start the same thing in two kinds of shells: Claude Code uses a Unix shell, or PowerShell on Windows without Git Bash. So each command in `hooks/hooks.json` is one line that both can read:
+
+```sh
+":" , ":" -eq "\"; powershell … agent-lamp.ps1 … #"; sh "…/scripts/agent-lamp" …
+```
+
+- A Unix shell runs `:`, which does nothing, with four words after it. The last one is the text from `"\"` to `#"`. Then it runs `sh`.
+- PowerShell ends the text at `"\"`, compares it, which prints nothing, and runs `powershell`. The rest is a comment.
+
+Codex has a field of its own for Windows, `commandWindows`. `tests/installed_hooks.rs` runs these commands in every shell. `agent-lamp.ps1` does what the shell scripts do; keep both the same. What each hook passes through there uses .NET only, because loading a PowerShell module can take many seconds.

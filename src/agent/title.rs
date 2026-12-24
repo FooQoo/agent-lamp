@@ -27,7 +27,10 @@ pub(super) fn from_codex_index(session: &str) -> Option<String> {
 }
 
 fn home() -> Option<PathBuf> {
-    std::env::var_os("HOME").map(PathBuf::from)
+    // Windows has only the second one, unless a Unix shell adds the first.
+    std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from)
 }
 
 fn tail(path: &Path) -> Option<Vec<u8>> {

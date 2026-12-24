@@ -18,14 +18,19 @@ env:
 
 jobs:
   program:
-    name: Program, page logic, and plugin
-    runs-on: macos-latest
+    name: Program and plugin (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [macos-latest, macos-15-intel, ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.system }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
+      - run: rustup default stable
       - uses: Swatinem/rust-cache@bc2d2e71bd35c5549942babaa51a89c586b981d1 # v2.8.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -33,17 +38,23 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
-      - run: node --test web/test/*.mjs
+        timeout-minutes: 10
+      - run: node --test web/test/board.test.mjs
 
   screen:
-    name: From the hook to the screen
-    runs-on: macos-latest
+    name: From the hook to the screen (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.system }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: rustup toolchain install stable --profile minimal
+      - run: rustup default stable
       - uses: Swatinem/rust-cache@bc2d2e71bd35c5549942babaa51a89c586b981d1 # v2.8.1
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
@@ -55,7 +66,7 @@ jobs:
           cache-dependency-path: e2e/pnpm-lock.yaml
       - run: pnpm --dir e2e install --frozen-lockfile
       - run: pnpm --dir e2e check
-      - run: pnpm --dir e2e exec playwright install chromium webkit
+      - run: pnpm --dir e2e exec playwright install --with-deps chromium webkit
       - run: pnpm --dir e2e test
       - name: Find the results
         if: failure()
@@ -64,7 +75,7 @@ jobs:
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         if: failure()
         with:
-          name: e2e-results
+          name: e2e-results-${{ matrix.system }}
           path: ${{ steps.results.outputs.dir }}
           if-no-files-found: ignore
           retention-days: 7

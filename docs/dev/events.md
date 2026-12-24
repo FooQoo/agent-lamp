@@ -1,6 +1,6 @@
 # Send events
 
-Any program on the Mac can put cards on the board. Post JSON to the local port:
+Any program on the computer can put cards on the board. Post JSON to the local port:
 
 ```sh
 curl http://127.0.0.1:47615/v1/events \

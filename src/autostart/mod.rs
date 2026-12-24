@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use crate::foundation::settings::Settings;
 use crate::foundation::{files, local_http};
 
-const READY: Duration = Duration::from_secs(5);
+const READY: Duration = Duration::from_secs(if cfg!(windows) { 8 } else { 5 });
 const STEP: Duration = Duration::from_millis(50);
 
 /// What the server inherits. The rest of a session's environment, which can
@@ -19,6 +19,10 @@ const INHERITED: &[&str] = &[
     "PATH",
     "TMPDIR",
     "LANG",
+    // Windows needs these for the network and for random numbers.
+    "SYSTEMROOT",
+    "TEMP",
+    "TMP",
     "AGENT_LAMP_IDLE_SECS",
 ];
 
@@ -107,5 +111,46 @@ fn spawn(settings: &Settings) -> std::io::Result<()> {
             });
         }
     }
+    #[cfg(windows)]
+    return windows::spawn_apart(&mut command);
+    #[cfg(not(windows))]
     command.spawn().map(drop)
+}
+
+#[cfg(windows)]
+mod windows {
+    use std::os::windows::process::CommandExt;
+    use std::process::Command;
+
+    const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+    const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x0100_0000;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+    const HANDLE_FLAG_INHERIT: u32 = 1;
+    /// Handles are small multiples of four; a hook has far fewer than this.
+    const LAST_HANDLE: usize = 0x4000;
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn SetHandleInformation(handle: *mut core::ffi::c_void, mask: u32, flags: u32) -> i32;
+    }
+
+    /// Starts a process that shows no window and outlives the agent.
+    pub(super) fn spawn_apart(command: &mut Command) -> std::io::Result<()> {
+        // Shells pass on every handle they have. Otherwise the server would keep the
+        // pipes of this hook open, and an agent that reads them to their end would
+        // wait for as long as the server runs.
+        for handle in (4..=LAST_HANDLE).step_by(4) {
+            // SAFETY: this only changes whether children of this process get the
+            // handle. For a number that is no handle it fails and changes nothing.
+            unsafe { SetHandleInformation(handle as *mut _, HANDLE_FLAG_INHERIT, 0) };
+        }
+        let flags = CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP;
+        // An agent may end everything in its job. Leaving the job is not always allowed.
+        command
+            .creation_flags(flags | CREATE_BREAKAWAY_FROM_JOB)
+            .spawn()
+            .or_else(|_| command.creation_flags(flags).spawn())
+            .map(drop)
+    }
 }

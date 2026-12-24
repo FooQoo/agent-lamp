@@ -2,7 +2,7 @@
 
 mod demo;
 
-use std::process::{Command, ExitCode};
+use std::process::{Command, ExitCode, Stdio};
 
 use crate::foundation::local_http::{self, Reply};
 use crate::foundation::settings::{Settings, VERSION};
@@ -67,16 +67,29 @@ fn open(path: &str) -> ExitCode {
     }
     let url = format!("http://127.0.0.1:{}/{path}", settings.port);
     println!("{url}");
-    let opener = if cfg!(target_os = "macos") {
-        "open"
-    } else {
-        "xdg-open"
-    };
     // The address is printed, so a machine without a browser still works.
     if std::env::var_os("AGENT_LAMP_NO_BROWSER").is_none() {
-        let _ = Command::new(opener).arg(&url).status();
+        browse(&url);
     }
     ExitCode::SUCCESS
+}
+
+fn browse(url: &str) {
+    let (program, before): (_, &[&str]) = if cfg!(target_os = "macos") {
+        ("open", &[])
+    } else if cfg!(windows) {
+        ("rundll32", &["url.dll,FileProtocolHandler"])
+    } else {
+        ("xdg-open", &[])
+    };
+    // Not waited for: some openers stay for as long as the browser does.
+    let _ = Command::new(program)
+        .args(before)
+        .arg(url)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
 }
 
 fn stop() -> ExitCode {

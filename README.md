@@ -12,7 +12,7 @@ Agent Lamp is a board for your iPad or second screen. It shows which Claude Code
 
 ![Local only](https://img.shields.io/badge/data-local%20only-0b7a3b)
 ![Claude Code and Codex](https://img.shields.io/badge/agents-Claude%20Code%20%7C%20Codex-0b7a3b)
-![macOS](https://img.shields.io/badge/platform-macOS-0b7a3b)
+![macOS, Windows, and Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-0b7a3b)
 
 <img src="docs/images/en/mixed-device.png" alt="The board on an iPad: two green cards that are done, a dimmed one that waits, and three dark blue ones at work" width="820">
 
@@ -45,7 +45,7 @@ The cards fill the whole screen, and the chat that stopped just now is the large
 
 ## Install
 
-Agent Lamp is a plugin for Claude Code and Codex on macOS, on Apple silicon and Intel. In Claude Code:
+Agent Lamp is a plugin for Claude Code and Codex on macOS, Windows, and Linux. In Claude Code:
 
 ```text
 /plugin marketplace add FooQoo/agent-lamp
@@ -77,7 +77,7 @@ You can also ask for it in words, such as “open Agent Lamp”; in Codex, that 
 
 [iPad, phone, and app](docs/guide/devices.md) has the details.
 
-## Your data stays on your Mac
+## Your data stays on your computer
 
 Only names and states reach the board: the chat, the folder, the tool, the kinds of subagents. Prompts, answers, and the contents of commands never do. Nothing is sent to the internet, and other devices see the board only if you turn that on and give them the private link. See [Privacy and safety](docs/guide/privacy.md).
 

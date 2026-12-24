@@ -12,7 +12,8 @@ fn owner_only(options: &mut OpenOptions) -> &mut OpenOptions {
 
 pub fn append(path: &Path) -> io::Result<File> {
     create_parent(path)?;
-    owner_only(OpenOptions::new().create(true).append(true)).open(path)
+    // Windows cannot lock a file that is open only for appending.
+    owner_only(OpenOptions::new().create(true).read(true).append(true)).open(path)
 }
 
 /// Write a file in one step: a reader never sees half of it.

@@ -1,0 +1,3 @@
+# The plugin is used from a checkout. Its shell scripts need plain line ends on Windows too.
+* text=auto eol=lf
+*.png binary

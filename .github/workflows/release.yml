@@ -25,11 +25,44 @@ jobs:
   test:
     uses: ./.github/workflows/ci.yml
 
-  release:
+  build:
     needs: test
     if: github.ref == 'refs/heads/main'
-    runs-on: macos-latest
+    strategy:
+      matrix:
+        include:
+          - system: macos-latest
+            targets: aarch64-apple-darwin x86_64-apple-darwin x86_64-unknown-linux-musl aarch64-unknown-linux-musl
+          - system: windows-latest
+            targets: x86_64-pc-windows-msvc aarch64-pc-windows-msvc
+    runs-on: ${{ matrix.system }}
     timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      RAISE: ${{ inputs.raise }}
+      TARGETS: ${{ matrix.targets }}
+    steps:
+      # No cache here: what is published is built from its sources.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - run: rustup default stable
+      - run: sh scripts/raise-version.sh "$RAISE"
+      - run: for target in $TARGETS; do sh scripts/build.sh "$target"; done
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: archives-${{ matrix.system }}
+          path: release-out
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write
     env:
@@ -37,13 +70,17 @@ jobs:
       RAISE: ${{ inputs.raise }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # No cache here: what is published is built from its sources.
-      - run: rustup toolchain install stable --profile minimal && rustup default stable
-      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
-      - name: Raise the version
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          pattern: archives-*
+          merge-multiple: true
+          path: release-out
+      - name: Raise the version and pin the archives
         id: version
-        run: echo "version=$(sh scripts/raise-version.sh "$RAISE")" >> "$GITHUB_OUTPUT"
-      - run: sh scripts/package.sh
+        run: |
+          echo "version=$(sh scripts/raise-version.sh "$RAISE")" >> "$GITHUB_OUTPUT"
+          sh scripts/pin.sh
+          [ "$(grep -c '^sha256_.*=[0-9a-f]\{64\}$' plugins/agent-lamp/release.conf)" = 6 ]
       - run: cargo test --locked --test plugin
       - name: Install from the archives
         env:
@@ -52,11 +89,6 @@ jobs:
         run: |
           got=$(AGENT_LAMP_RELEASE_URL="file://$PWD/release-out" sh plugins/agent-lamp/scripts/agent-lamp --version)
           echo "$got" && [ "$got" = "agent-lamp $VERSION" ]
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
-        with:
-          name: agent-lamp-${{ steps.version.outputs.version }}
-          path: release-out
-          retention-days: 7
       # People get the plugin from main, and it looks for its archives at once: main goes last.
       - name: Publish
         if: inputs.publish
@@ -75,3 +107,25 @@ jobs:
           git push origin "$TAG"
           gh release create "$TAG" --verify-tag --title "Agent Lamp ${TAG#v}" --generate-notes release-out/*
           git push origin HEAD:main
+
+  installed:
+    name: Installed (${{ matrix.system }})
+    needs: release
+    if: inputs.publish
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [macos-latest, macos-15-intel, ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - run: sh plugins/agent-lamp/scripts/agent-lamp --version
+        shell: bash
+      - if: runner.os == 'Windows'
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File plugins/agent-lamp/scripts/agent-lamp.ps1 --version
+        env:
+          AGENT_LAMP_HOME: ${{ runner.temp }}\agent-lamp

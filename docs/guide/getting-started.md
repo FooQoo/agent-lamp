@@ -1,6 +1,6 @@
 # Install and start
 
-You need a Mac and Claude Code or Codex. You do not need Node.js, Rust, or Homebrew.
+You need Claude Code or Codex on macOS 11, Windows 10, or Linux, or something newer. Intel, AMD, and ARM processors all work. You do not need Node.js, Rust, or Homebrew.
 
 ## Claude Code
 
@@ -30,13 +30,13 @@ You can also just say “open Agent Lamp”.
 
 ## What happens at the first session
 
-The plugin downloads the program for your Mac in the background and compares it with the checksum it carries. A program that does not match is not used. Your session does not wait for this; cards appear once the program is there.
+The plugin downloads the program for your computer in the background and compares it with the checksum it carries. A program that does not match is not used. Your session does not wait for this; cards appear once the program is there.
 
 From then on the board starts by itself when a session does something. It stops after 30 minutes without cards and without an open page.
 
 ## Leave it on a screen
 
-On the Mac, move the browser window to the second screen and make it full screen with <kbd>⌃⌘F</kbd>. For another device, see [iPad, phone, and app](./devices).
+Move the browser window to the second screen and make it full screen with <kbd>⌃⌘F</kbd> on a Mac or <kbd>F11</kbd> on Windows and Linux. For another device, see [iPad, phone, and app](./devices).
 
 ## Update
 

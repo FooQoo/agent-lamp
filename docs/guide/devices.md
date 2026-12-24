@@ -23,8 +23,8 @@ echo 1 > ~/.config/agent-lamp/lan
 
 ## Open it on the device
 
-1. Connect the device to the same Wi-Fi as the Mac.
-2. Run `/agent-lamp:board qr`. A page with a QR code opens on the Mac.
+1. Connect the device to the same Wi-Fi as the computer.
+2. Run `/agent-lamp:board qr`. A page with a QR code opens on the computer.
 3. Scan the code with the camera and open the link.
 
 The link is private: anyone who has it and is on your network can see the board.
@@ -34,7 +34,7 @@ The link is private: anyone who has it and is on your network can see the board.
 1. In Safari, choose **Share** → **Add to Home Screen**. From there it opens full screen.
 2. In **Settings** → **Display & Brightness**, set **Auto-Lock** to **Never**, and keep the iPad on its charger.
 
-The icon keeps the private link, so you scan the code only once. When the Mac sleeps, the page says that it cannot reach the board, and it connects again by itself.
+The icon keeps the private link, so you scan the code only once. When the computer sleeps, the page says that it cannot reach the board, and it connects again by itself.
 
 ## Language and brightness
 
@@ -45,6 +45,6 @@ The page uses the language of the device: English or Japanese. You can add these
 | `lang=en`, `lang=ja` | Chooses the language |
 | `fresh=10` | Keeps cards bright for ten minutes instead of five |
 
-## Install it as an app on the Mac
+## Install it as an app on the computer
 
 Open `http://127.0.0.1:47615/` and install it from your browser's address bar or menu. The app opens even while the board is stopped, and connects when the board is back.

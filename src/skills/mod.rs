@@ -7,6 +7,9 @@ const MAIN: &str = include_str!("main.md");
 /// it again keeps the commands the same across updates.
 pub fn render(launcher: Option<&str>) -> String {
     let command = match launcher {
+        Some(path) if path.ends_with(".ps1") => {
+            format!("powershell -NoProfile -ExecutionPolicy Bypass -File \"{path}\"")
+        }
         Some(path) => format!("sh \"{path}\""),
         None => "agent-lamp".to_owned(),
     };
@@ -22,6 +25,15 @@ mod tests {
         let text = render(Some("/a b/agent-lamp"));
         assert!(text.contains("`sh \"/a b/agent-lamp\" open --pair`"));
         assert!(!text.contains('{'));
+    }
+
+    #[test]
+    fn on_windows_without_a_unix_shell_powershell_runs_them() {
+        let text = render(Some(r"C:\a b\agent-lamp.ps1"));
+        assert!(
+            text.contains(r#"-File "C:\a b\agent-lamp.ps1" stop`"#),
+            "{text}"
+        );
     }
 
     #[test]

@@ -46,7 +46,7 @@ impl Plugin {
         .unwrap();
         let sums = sh(
             "chmod +x release/agent-lamp
-             for t in aarch64-apple-darwin x86_64-apple-darwin; do
+             for t in aarch64-apple-darwin x86_64-apple-darwin aarch64-unknown-linux-musl x86_64-unknown-linux-musl; do
                tar -czf release/agent-lamp-9.9.9-$t.tar.gz -C release agent-lamp
                echo \"sha256_$(echo $t | tr - _)=$(shasum -a 256 release/agent-lamp-9.9.9-$t.tar.gz | cut -d ' ' -f 1)\"
              done",
@@ -117,7 +117,6 @@ fn out(output: &Output) -> &str {
     std::str::from_utf8(&output.stdout).unwrap()
 }
 
-#[cfg(target_os = "macos")]
 mod fetching {
     use super::*;
 
@@ -226,7 +225,7 @@ fn every_manifest_is_at_the_version_of_the_program() {
         std::fs::read_to_string(repository().join("plugins/agent-lamp/release.conf")).unwrap();
     assert!(
         conf.contains(&format!("\nversion={version}\n")),
-        "run scripts/package.sh"
+        "run scripts/pin.sh"
     );
 }
 

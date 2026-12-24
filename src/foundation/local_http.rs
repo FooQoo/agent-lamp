@@ -28,6 +28,8 @@ pub fn post(port: u16, path: &str, headers: &[(&str, &str)], body: &str) -> Repl
     let mut stream = match connect(port) {
         Ok(stream) => stream,
         Err(e) if e.kind() == ErrorKind::ConnectionRefused => return Reply::NotRunning,
+        // Windows tries a closed port again for two seconds before it says so.
+        Err(e) if cfg!(windows) && e.kind() == ErrorKind::TimedOut => return Reply::NotRunning,
         Err(_) => return Reply::NoAnswer,
     };
     let _ = stream.set_read_timeout(Some(TIMEOUT));

@@ -12,7 +12,7 @@ Agent Lampは、iPadや2台目の画面に出しておくボードです。Claud
 
 ![ローカル完結](https://img.shields.io/badge/data-local%20only-0b7a3b)
 ![Claude CodeとCodex](https://img.shields.io/badge/agents-Claude%20Code%20%7C%20Codex-0b7a3b)
-![macOS](https://img.shields.io/badge/platform-macOS-0b7a3b)
+![macOS、Windows、Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-0b7a3b)
 
 <img src="docs/images/ja/mixed-device.png" alt="iPadに出したボード。完了した緑のカードが2枚、待っている暗めのカードが1枚、作業中の暗い青のカードが3枚" width="820">
 
@@ -45,7 +45,7 @@ Agent Lampは、すべてのセッションを、いまいる場所から見え�
 
 ## インストール
 
-Agent Lampは、macOS（Apple SiliconとIntel）で動く、Claude CodeとCodexのプラグインです。Claude Codeでは、次の2つを実行します。
+Agent Lampは、macOS、Windows、Linuxで動く、Claude CodeとCodexのプラグインです。Claude Codeでは、次の2つを実行します。
 
 ```text
 /plugin marketplace add FooQoo/agent-lamp
@@ -77,7 +77,7 @@ codex plugin add agent-lamp@agent-lamp
 
 詳しくは[iPad・スマートフォン・アプリ](docs/ja/guide/devices.md)にあります。
 
-## データはMacの外に出ません
+## データはパソコンの外に出ません
 
 ボードに届くのは、チャット、フォルダ、ツールの名前、サブエージェントの種類、そして状態だけです。会話やコマンドの中身は届きません。インターネットには何も送らず、ほかの端末から見られるのは、あなたが設定をオンにして専用リンクを渡したときだけです。詳しくは[プライバシーと安全](docs/ja/guide/privacy.md)にあります。
 

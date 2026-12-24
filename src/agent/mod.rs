@@ -41,7 +41,9 @@ pub fn run(name: &str) {
     if std::io::stdin().read_to_string(&mut input).is_err() {
         return;
     }
-    let Ok(payload) = serde_json::from_str::<Value>(&input) else {
+    // Windows PowerShell puts a byte order mark in front of what it hands over.
+    let input = input.trim_start_matches('\u{feff}');
+    let Ok(payload) = serde_json::from_str::<Value>(input) else {
         return;
     };
     if let Some(report) = report(*agent, &payload, at) {

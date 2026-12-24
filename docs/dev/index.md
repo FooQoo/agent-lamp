@@ -1,6 +1,6 @@
 # Set up and test
 
-You need a Mac with Rust 1.96 or later. Node.js 24 and pnpm are for the page's tests, the end-to-end tests, and this site.
+You need Rust 1.96 or later, on macOS, Windows, or Linux. Node.js 24 and pnpm are for the page's tests, the end-to-end tests, and this site.
 
 ## Run it from the repository
 

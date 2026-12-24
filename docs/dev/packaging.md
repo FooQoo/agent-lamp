@@ -10,20 +10,21 @@ Start the **Release** workflow on GitHub, or from a terminal:
 gh workflow run release.yml -f raise=patch
 ```
 
-It runs all tests, raises the version (`patch`, `minor`, or `major`), builds one archive for Apple silicon and one for Intel, installs from them once, and publishes. `main` goes last: people get the new plugin from `main`, and it looks for its archives at once. With `-f publish=false` it only builds the archives, and you find them in the run.
+It runs all tests, raises the version (`patch`, `minor`, or `major`), builds an archive for each of six targets (macOS, Windows, and Linux, on x86_64 and ARM), installs from them once, and publishes. Then it installs the published plugin on all six systems. `main` goes last: people get the new plugin from `main`, and it looks for its archives at once. With `-f publish=false` it only builds the archives, and you find them in the run.
 
 The archives also hold the licenses of all libraries. The build stops if a license is missing or if the program names the home folder of the computer that built it.
 
-The program is not signed with a developer certificate. The plugin fetches it with `curl` and checks its checksum, so macOS does not hold it back; an archive downloaded with a browser would be blocked at first.
+The program is not signed with a developer certificate. The plugin fetches it with `curl` and checks its checksum, so macOS and Windows do not hold it back; an archive downloaded with a browser would be blocked at first.
 
-## Build it on your Mac
+## Build it yourself
 
 ```sh
 scripts/raise-version.sh patch
-scripts/package.sh
+scripts/build.sh aarch64-apple-darwin # once per target
+scripts/pin.sh
 ```
 
-The first raises the version in all files. The second writes the archives to `release-out/`, and their address and checksums to `plugins/agent-lamp/release.conf`. Do not commit these for a release: the workflow does the same again.
+The first raises the version in all files. The second writes an archive to `release-out/`: on a Mac for macOS and Linux, on Windows, in Git Bash, for Windows. The third writes their address and checksums to `plugins/agent-lamp/release.conf`. Do not commit these for a release: the workflow does the same again.
 
 ## Try the download without publishing
 

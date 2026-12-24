@@ -37,7 +37,7 @@ You rarely need these. Set them where your agent starts, so that its hooks recei
 
 | Variable | Default | What it does |
 |---|---|---|
-| `AGENT_LAMP_PORT` | `47615` | The port on this Mac. The network board uses the next one |
+| `AGENT_LAMP_PORT` | `47615` | The port on this computer. The network board uses the next one |
 | `AGENT_LAMP_HOME` | `~/.config/agent-lamp` | The folder above |
 | `AGENT_LAMP_LAN` | | `1` or `0`: overrides the plugin option |
 | `AGENT_LAMP_BIN` | | Runs this program instead of the downloaded one |

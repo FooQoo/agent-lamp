@@ -8,9 +8,9 @@ new=$(echo "$now" | awk -F. -v part="${1:-}" '
   part == "minor" { print $1 "." $2 + 1 ".0" }
   part == "patch" { print $1 "." $2 "." $3 + 1 }')
 [ -n "$new" ] || { echo "usage: $0 patch|minor|major" >&2; exit 1; }
-sed -i '' "s/^version = \"$now\"$/version = \"$new\"/" Cargo.toml
+perl -pi -e "s/^version = \"\Q$now\E\"\$/version = \"$new\"/" Cargo.toml
 for tool in claude codex; do
-  sed -i '' "s/\"version\": \"$now\"/\"version\": \"$new\"/" "plugins/agent-lamp/.$tool-plugin/plugin.json"
+  perl -pi -e "s/\"version\": \"\Q$now\E\"/\"version\": \"$new\"/" "plugins/agent-lamp/.$tool-plugin/plugin.json"
 done
 cargo update --workspace --quiet # brings Cargo.lock up to date, and no library
 echo "$new"

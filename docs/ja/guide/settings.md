@@ -37,7 +37,7 @@
 
 | 変数 | 初期値 | 内容 |
 |---|---|---|
-| `AGENT_LAMP_PORT` | `47615` | このMacで使うポート。Wi-Fi用には次の番号を使う |
+| `AGENT_LAMP_PORT` | `47615` | このパソコンで使うポート。Wi-Fi用には次の番号を使う |
 | `AGENT_LAMP_HOME` | `~/.config/agent-lamp` | 上のフォルダの場所 |
 | `AGENT_LAMP_LAN` | | `1` か `0`。プラグインの設定より優先する |
 | `AGENT_LAMP_BIN` | | ダウンロードしたものの代わりに、このプログラムを動かす |

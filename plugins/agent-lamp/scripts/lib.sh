@@ -6,19 +6,36 @@ value() { sed -n "s/^$1=//p" "$here/../release.conf"; }
 version=$(value version)
 # One copy for all agents that have this plugin.
 data="${AGENT_LAMP_HOME:-$HOME/.config/agent-lamp}"
+# In Git Bash, tar takes the drive in C:\... for another computer.
+command -v cygpath >/dev/null && data=$(cygpath -u "$data")
 log="$data/fetch.log" # present only after a failure
-binary="${AGENT_LAMP_BIN:-$data/bin/$version/agent-lamp}"
+program=agent-lamp
+case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) program=agent-lamp.exe ;; esac
+binary="${AGENT_LAMP_BIN:-$data/bin/$version/$program}"
 
 target() {
+  machine=$(uname -m)
   case "$(uname -s)" in
     Darwin)
       # An Intel shell on Apple silicon reports x86_64; ask the hardware.
-      if [ "$(uname -m)" = arm64 ] || [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then
-        echo aarch64-apple-darwin
-      else
-        echo x86_64-apple-darwin
-      fi ;;
+      [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ] && machine=arm64
+      system=apple-darwin ;;
+    Linux) system=unknown-linux-musl ;;
+    MINGW* | MSYS* | CYGWIN*)
+      # An emulated shell sees another processor. That build then runs emulated too.
+      case "$PROCESSOR_ARCHITEW6432 $PROCESSOR_ARCHITECTURE" in *ARM64*) machine=arm64 ;; esac
+      system=pc-windows-msvc ;;
+    *) return ;;
   esac
+  case "$machine" in
+    arm64 | aarch64) echo "aarch64-$system" ;;
+    x86_64 | amd64) echo "x86_64-$system" ;;
+  esac
+}
+
+checksum() {
+  # From the input: a name with a backslash would change the output.
+  if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi < "$1" | cut -d ' ' -f 1
 }
 
 # Downloads the pinned version for this machine, checks it, and puts it in place
@@ -52,11 +69,11 @@ fetch() (
   curl -fsSL --proto "$allowed" --connect-timeout 10 --max-time 120 \
     -o "$work/$archive" "$url/$archive" </dev/null 2>"$work/curl" ||
     fail "download failed: $(tail -n 1 "$work/curl")"
-  got=$(shasum -a 256 "$work/$archive" | cut -d ' ' -f 1)
+  got=$(checksum "$work/$archive")
   [ "$got" = "$sum" ] || fail "the download does not match its checksum and was not used"
   # The licenses of its libraries come with it.
   mkdir "$work/new" && tar -xzf "$work/$archive" -C "$work/new" </dev/null 2>/dev/null &&
-    chmod 755 "$work/new/agent-lamp" || fail "the archive cannot be unpacked"
+    chmod 755 "$work/new/$program" || fail "the archive cannot be unpacked"
   rm -rf "$data/bin/$version"
   mv "$work/new" "$data/bin/$version" || fail "cannot write to $data"
   rm -f "$log"
