@@ -30,7 +30,7 @@ function card(s) {
   return `<div class="card ${s.state}${aged ? ' aged' : ''}">
     ${head}
     <div class="project">${esc(name)}</div>
-    <div class="row"><div class="detail">${s.state === 'working' && s.title ? `${esc(s.project)} · ` : ''}${esc(s.detail || LABEL[s.state])}</div><div class="elapsed">${time}</div></div>
+    <div class="row"><div class="detail">${s.state === 'working' && s.title ? `${esc(s.project)} · ` : ''}${esc(s.detail && s.detail !== LABEL[s.state] ? s.detail : '')}</div><div class="elapsed">${time}</div></div>
   </div>`;
 }
 
