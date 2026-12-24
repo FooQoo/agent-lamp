@@ -1,0 +1,35 @@
+/* The green of the board's finished cards; darker on white, where it must stay readable. */
+:root {
+  --vp-c-brand-1: #0b7a3b;
+  --vp-c-brand-2: #096430;
+  --vp-c-brand-3: #0c8541;
+  --vp-c-brand-soft: rgba(25, 211, 107, 0.16);
+  --vp-home-hero-name-color: var(--vp-c-text-1);
+}
+.dark {
+  --vp-c-brand-1: #19d36b;
+  --vp-c-brand-2: #4fe08f;
+  --vp-c-brand-3: #0c8541;
+}
+
+.VPHero .image-container { width: 100%; height: auto; transform: none; }
+.home-board { width: 100%; max-width: 640px; }
+
+.vp-doc img { border-radius: 10px; }
+.vp-doc .side-by-side { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+.vp-doc .side-by-side p { margin: 0; }
+.vp-doc .side-by-side p:first-child { flex: 3 1 320px; }
+.vp-doc .side-by-side p:last-child { flex: 0 0 170px; }
+
+/* The board's own colors, as used in its explanations. */
+.swatch { display: inline-block; width: .85em; height: .85em; margin-right: .4em; border-radius: 3px; vertical-align: -.05em; }
+.swatch.waiting { background: #ffc400; }
+.swatch.done { background: #19d36b; }
+.swatch.working { background: #24457d; }
+
+/* Labels keep their size; a diagram wider than the page scrolls in its own box. */
+.vp-doc .mermaid { overflow-x: auto; margin: 24px 0; }
+.vp-doc .mermaid svg { max-width: none !important; }
+
+/* Japanese labels are taller than the boxes Mermaid measures for them. */
+.vp-doc .mermaid foreignObject { overflow: visible; }

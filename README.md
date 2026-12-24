@@ -1,112 +1,84 @@
-<img src="assets/icon.png" alt="A firefly drawn in one green line, with a drop of light in its belly" width="128">
+<div align="center">
+
+<img src="docs/public/logo.svg" alt="Agent Lamp logo: a firefly drawn in one green line, with a drop of light in its belly" width="112">
 
 # Agent Lamp
 
-A board you can read from across the room. It shows which Claude Code and Codex sessions are working, which wait for you, and which are done. Leave it open on a second screen, an iPad, or a phone.
+**See from across the room which agent needs you.**
 
-[日本語](README.ja.md)
+Agent Lamp is a board for your iPad or second screen. It shows which Claude Code and Codex sessions are working, which wait for you, and which are done. Leave it open, and get on with something else until it lights up.
 
-<img src="docs/images/en/mixed-device.png" alt="The board on an iPad: green cards that are done, a dimmed yellow one that waits, and dark blue ones at work" width="720">
+[日本語](README.ja.md) · [Guide](docs/guide/index.md) · [Developer guide](docs/dev/index.md) · [License](LICENSE)
 
-- **Yellow**: waiting for you, to allow a tool or to reply.
-- **Green**: done.
-- **Dark blue**: working, with the current tool and the subagents that are running.
+![Local only](https://img.shields.io/badge/data-local%20only-0b7a3b)
+![Claude Code and Codex](https://img.shields.io/badge/agents-Claude%20Code%20%7C%20Codex-0b7a3b)
+![macOS](https://img.shields.io/badge/platform-macOS-0b7a3b)
 
-The cards always fill the screen, in any shape, and their text is as large as fits. The chat that stopped just now is the largest. Each card shows how long the chat has waited and the total time since you made the request. After five minutes bright cards turn dark, and the whole board shifts a little every two minutes, to protect the screen from burn-in. There is no sound.
+<img src="docs/images/en/mixed-device.png" alt="The board on an iPad: two green cards that are done, a dimmed one that waits, and three dark blue ones at work" width="820">
 
-The × in a card's corner hides it on that device until its state changes, so a chat that needs you comes back. Without news, a finished chat's card leaves after an hour and any other card after six.
+</div>
 
-The board uses the language of the device that shows it: English or Japanese.
+## What is Agent Lamp?
+
+An agent works for minutes at a time, and then it needs you: to allow a command, or to answer a question. If you are not looking at that window, it waits, and so does the work.
+
+Agent Lamp puts every session on a screen you can see from where you are.
+
+- **Yellow** waits for you, to allow a tool or to reply.
+- **Green** is done.
+- **Dark blue** is at work, with the tool it uses and the subagents that are running.
+
+The cards fill the whole screen, and the chat that stopped just now is the largest. After five minutes a bright card turns dark, so the screen stays calm and does not burn in. There is no sound. [Reading the board](docs/guide/board.md) explains every part of a card.
+
+<table>
+<tr>
+<td><img src="docs/images/en/working.png" alt="Three chats at work, in dark blue"></td>
+<td><img src="docs/images/en/done.png" alt="A chat that is done fills the screen in green"></td>
+<td><img src="docs/images/en/many.png" alt="Twelve chats on one screen"></td>
+</tr>
+<tr>
+<td align="center">At work</td>
+<td align="center">Done</td>
+<td align="center">Twelve at once</td>
+</tr>
+</table>
 
 ## Install
 
-Agent Lamp is a plugin for Claude Code and Codex on macOS (Apple silicon and Intel). It is not released yet; see [Development](#development) to run it from this repository.
+> [!NOTE]
+> There is no public release yet. Until then, [run Agent Lamp from this repository](docs/dev/index.md).
 
-You do not edit any settings by hand. At the first session, the plugin downloads the program for your Mac in the background and checks it against the checksum in the plugin. The board starts by itself when a session does something, and stops after 30 minutes with no cards and no open page.
+Agent Lamp is a plugin for Claude Code and Codex on macOS, on Apple silicon and Intel. Install it, start a new session, and open the board:
 
-| Command | What it does |
+| In Claude Code | What it does |
 |---|---|
-| `/agent-lamp:board` | Opens the board, and starts it if needed |
-| `/agent-lamp:board qr` | Shows a QR code to open the board on an iPad or phone |
-| `/agent-lamp:board stop` | Stops the board until you open it again |
+| `/agent-lamp:board` | Opens the board |
+| `/agent-lamp:board qr` | Shows a QR code to open it on an iPad or phone |
+| `/agent-lamp:board stop` | Stops it until you open it again |
 
-You can also ask in words, such as “open Agent Lamp”; in Codex, that is the way. Codex runs a plugin's hooks only after you trust them: run `/hooks` once after you install or update the plugin.
+You can also ask for it in words, such as “open Agent Lamp”; in Codex, that is the way. You do not edit any settings by hand, and the board starts and stops by itself. See [Install and start](docs/guide/getting-started.md), also for the hooks that Codex asks you to trust.
 
-Both tools share one board. Its cards show only what both can tell, so they mean the same for each; when both are on the board, a card says which tool it belongs to. One difference remains: Codex does not tell when an error ended a turn, so such a chat stays on the board as working.
+## Put it on an iPad
 
-After you install or change the plugin, start a new session or run `/reload-plugins` in the open ones.
+1. Turn on **Show on home network** in the plugin's settings and start a new session.
+2. Run `/agent-lamp:board qr` and scan the code.
+3. In Safari, choose **Share** → **Add to Home Screen**.
 
-## Show it on an iPad or phone
+[iPad, phone, and app](docs/guide/devices.md) has the details.
 
-1. In Claude Code, run `/plugin configure agent-lamp@agent-lamp`, turn on **Show on home network**, and start a new session. If you use only Codex, run `echo 1 > ~/.config/agent-lamp/lan` and restart the board.
-2. Run `/agent-lamp:board qr` and scan the code. The device has to be on the same Wi-Fi.
-3. In Safari, choose **Share** → **Add to Home Screen** to open it full screen, and set **Auto-Lock** to **Never**.
+## Your data stays on your Mac
 
-Add `?lang=en` or `?lang=ja` to the address to choose the language, and `fresh=10` to keep cards bright for ten minutes. The address already has a `?`, so join them with `&`.
+Only names and states reach the board: the chat, the folder, the tool, the kinds of subagents. Prompts, answers, and the contents of commands never do. Nothing is sent to the internet, and other devices see the board only if you turn that on and give them the private link. See [Privacy and safety](docs/guide/privacy.md).
 
-On this Mac, the board can also be installed as an app from the browser's address bar or menu. It opens even while the board is stopped, and connects when the board is back.
-
-## Uninstall
-
-Stop the board and remove the plugin. The program, the private link's token, and the logs stay in `~/.config/agent-lamp`, because both tools share them; delete that folder to remove everything.
-
-## Privacy
-
-- The board receives the folder's name, the chat's name, tool names, and the kinds of subagents. Prompts, answers, commands, and other tool input never leave the hook.
-- Events are accepted only from this machine. Nothing is sent to the internet except the download of the program.
-- The network board is off by default. It is read-only and needs the private link. It uses plain HTTP, so turn it on only on a network you trust. To make a new link, delete `~/.config/agent-lamp/token` and restart the board.
-
-## Other agents
-
-Any program on this machine can send events:
-
-```http
-POST http://127.0.0.1:47615/v1/events
-Content-Type: application/json
-
-{"source": "my-agent", "session": "42", "project": "shop", "title": "Fix the checkout page",
- "state": "waiting", "reason": "permission", "detail": "Bash", "at": 1798000000000}
-```
-
-- `state`: `working`, `waiting`, `done`, or `ended`, which removes the card.
-- `reason` (optional): `thinking`, `tool`, `permission`, `reply`, or `interrupted`. `detail` is the tool.
-- `at` (optional): Unix milliseconds. Events that arrive late are put in order by it.
-- A subagent: `"subagent": {"id": "a1", "type": "Explore", "status": "running"}`, later `"stopped"`. Events from inside it carry `"agent": "a1"`.
-
-## Development
+## Develop
 
 ```sh
-cargo test                                        # rules, hooks, server, and the plugin's scripts
-node --test web/test/*.mjs                        # the page's logic
-pnpm --dir e2e install && pnpm --dir e2e test     # hooks to screen, in Chromium and in WebKit as an iPad
-cargo clippy --all-targets -- -D warnings
-claude plugin validate plugins/agent-lamp
+cargo test
+pnpm --dir e2e install && pnpm --dir e2e test
 ```
 
-`pnpm --dir e2e capture` takes the pictures in `docs/images/` again, from the invented chats in `e2e/capture/scenes.ts`.
+The [developer guide](docs/dev/index.md) covers the setup and all tests, [how it works](docs/dev/architecture.md), [sending events from your own program](docs/dev/events.md), and [adding another agent](docs/dev/add-an-agent.md). To read the documentation as a site, run `pnpm --dir docs install && pnpm --dir docs dev`.
 
-In `e2e/`, every test starts its own board and feeds it through the real hook command, so tests run side by side and never touch the board you use. Do not wait for fixed times there: wait for what the page shows, and move its clock with `page.clock`.
+## License
 
-Run the plugin from this repository with your own build. The other home and port keep it apart from the board you use:
-
-```sh
-cargo build
-AGENT_LAMP_BIN="$PWD/target/debug/agent-lamp" AGENT_LAMP_HOME=/tmp/agent-lamp AGENT_LAMP_PORT=48615 \
-  claude --plugin-dir plugins/agent-lamp
-```
-
-`agent-lamp demo` shows sample cards. `scripts/package.sh` builds the release archives and writes their checksums into the plugin; `url` in `plugins/agent-lamp/release.conf` says where to download them.
-
-A module uses only the layers below it, and `tests/module_directions.rs` checks that:
-
-| Layer | Modules |
-|---|---|
-| Entrances | `cli`, `server`, `agent` (the hook), and their helpers `autostart` and `skills` |
-| Domain | `domain`: events and the rules of the board, without I/O |
-| Foundation | `foundation`: settings, clock, files, the local HTTP client |
-
-The plugin's skill is only an entry: it runs `agent-lamp skills`, and the instructions are in `src/skills/main.md`.
-
-To add an agent, implement the `Agent` trait in `src/agent/contract.rs`: translate its hooks into the common signals. Then list it in `ALL`, give the contract test in `src/agent/mod.rs` a sample of each signal, and add its hooks and manifest to the plugin. A signal belongs in the contract only if every agent can tell it.
-
-To add a language, add it to `WORDS` in `web/board.js` and `src/server/pairing.rs`.
+[MIT](LICENSE). Claude Code is a product of Anthropic and Codex is a product of OpenAI. Agent Lamp is an independent project and is not affiliated with either company.

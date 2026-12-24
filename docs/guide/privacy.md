@@ -1,0 +1,32 @@
+# Privacy and safety
+
+## What the board receives
+
+| Reaches the board | Never leaves the hook |
+|---|---|
+| The chat's name, or its folder's name | Your prompts and the agent's answers |
+| The state, and the name of the tool in use | Commands, file contents, and other tool input and output |
+| The kinds of the subagents that run | What the subagents were asked to do |
+
+A chat's name can say what you work on. Keep that in mind when others can see the screen.
+
+## Where it goes
+
+The board runs on your Mac and keeps its cards in memory. Nothing is sent to the internet. The only connection to the outside is the download of the program, which is compared with a checksum in the plugin before it is used.
+
+## Who can see the board
+
+- **On this Mac**: the board answers only on `127.0.0.1`. Only programs on this Mac can send it events.
+- **On your network**: nobody, until you turn it on. Then a device needs the private link. It can only look: it cannot send events or stop the board.
+
+The network board uses plain HTTP, so someone who can listen to the traffic on your network could read it, link included. Turn it on only on a network you trust, not in a café or an office with guests.
+
+## Make a new private link
+
+If the link got into the wrong hands, stop the board, delete the token, and open the board again. The old link stops working on all devices.
+
+```sh
+rm ~/.config/agent-lamp/token
+```
+
+Then scan the new QR code on each device.

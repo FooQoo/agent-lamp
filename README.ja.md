@@ -1,81 +1,84 @@
-<img src="assets/icon.png" alt="緑の一筆書きで描いた蛍。お腹に光のしずくがある" width="128">
+<div align="center">
+
+<img src="docs/public/logo.svg" alt="Agent Lampのロゴ。緑の一筆書きで描いた蛍で、お腹に光のしずくがある" width="112">
 
 # Agent Lamp
 
-離れたところから読めるボードです。Claude CodeとCodexの、どのセッションが作業中で、どれがあなたを待っていて、どれが終わったかが分かります。2台目の画面、iPad、スマートフォンに出したままにして使います。
+**あなたを待っているエージェントが、離れていても分かる。**
 
-[English](README.md)
+Agent Lampは、iPadや2台目の画面に出しておくボードです。Claude CodeとCodexのどのセッションが作業中で、どれがあなたを待っていて、どれが終わったかが分かります。出したままにして、明るくなるまで別のことをしていられます。
 
-<img src="docs/images/ja/mixed-device.png" alt="iPadに出したボード。完了した緑、暗くなった待ちの黄色、作業中の暗い青" width="720">
+[English](README.md) · [使い方](docs/ja/guide/index.md) · [開発者向け](docs/ja/dev/index.md) · [ライセンス](LICENSE)
 
-- **黄**: あなたを待っています。ツールの許可か、返事が必要です。
-- **緑**: 完了しました。
-- **暗い青**: 作業中です。使っているツールと、動いているサブエージェントが出ます。
+![ローカル完結](https://img.shields.io/badge/data-local%20only-0b7a3b)
+![Claude CodeとCodex](https://img.shields.io/badge/agents-Claude%20Code%20%7C%20Codex-0b7a3b)
+![macOS](https://img.shields.io/badge/platform-macOS-0b7a3b)
 
-カードは、画面の形や枚数に合わせていつも画面いっぱいに広がり、字もできるだけ大きくなります。止まったばかりのチャットが一番大きく出ます。カードには、待っている時間と、頼んでからの合計時間が出ます。画面の焼き付きを防ぐため、明るいカードは5分たつと暗くなり、画面全体も2分ごとに少しずつずれます。音は鳴りません。
+<img src="docs/images/ja/mixed-device.png" alt="iPadに出したボード。完了した緑のカードが2枚、待っている暗めのカードが1枚、作業中の暗い青のカードが3枚" width="820">
 
-カードの左上の×を押すと、状態が次に変わるまで、その端末の画面でだけ隠せます。あなたを待つ状態になれば、また出ます。動きがなければ、完了したカードは1時間、ほかのカードは6時間で消えます。
+</div>
 
-表示の言語は、ボードを開いた端末に合わせて、日本語か英語になります。
+## Agent Lampとは
+
+エージェントは、しばらく一人で作業を進めたあと、コマンドの許可や質問への返事で、あなたを必要とします。そのウィンドウを見ていなければ、エージェントは待ったままで、仕事も止まります。
+
+Agent Lampは、すべてのセッションを、いまいる場所から見える画面に並べます。
+
+- **黄**は、あなたを待っています。ツールの許可か、返事が必要です。
+- **緑**は、完了しました。
+- **暗い青**は、作業中です。使っているツールと、動いているサブエージェントも出ます。
+
+カードは画面いっぱいに広がり、止まったばかりのチャットが一番大きく出ます。明るいカードは5分たつと暗くなるので、画面は落ち着いたままで、焼き付きも防げます。音は鳴りません。カードの細かい見方は[ボードの見方](docs/ja/guide/board.md)にあります。
+
+<table>
+<tr>
+<td><img src="docs/images/ja/working.png" alt="作業中のチャットが3つ、暗い青で出ている"></td>
+<td><img src="docs/images/ja/done.png" alt="完了したチャットが、画面全体に緑で出ている"></td>
+<td><img src="docs/images/ja/many.png" alt="1つの画面にチャットが12個並んでいる"></td>
+</tr>
+<tr>
+<td align="center">作業中</td>
+<td align="center">完了</td>
+<td align="center">12個を同時に</td>
+</tr>
+</table>
 
 ## インストール
 
-macOS（Apple SiliconとIntel）向けの、Claude CodeとCodexのプラグインです。まだ公開していません。このリポジトリから動かす方法は[開発](#開発)を見てください。
+> [!NOTE]
+> まだ公開版はありません。それまでは、[このリポジトリから動かして](docs/ja/dev/index.md)ください。
 
-設定ファイルを手で編集する必要はありません。最初のセッションで、お使いのMacに合うプログラムを裏でダウンロードし、プラグインに書かれたチェックサムと照合します。ボードはセッションが動くと自動で立ち上がり、カードも開いている画面もない状態が30分続くと止まります。
+Agent Lampは、macOS（Apple SiliconとIntel）で動く、Claude CodeとCodexのプラグインです。入れてから新しいセッションを始め、ボードを開きます。
 
-| コマンド | 動き |
+| Claude Codeで | 動き |
 |---|---|
-| `/agent-lamp:board` | ボードを開く。止まっていれば起動する |
+| `/agent-lamp:board` | ボードを開く |
 | `/agent-lamp:board qr` | iPadやスマートフォンで開くためのQRコードを出す |
 | `/agent-lamp:board stop` | 次に開くまでボードを止める |
 
-「Agent Lampを開いて」のように言葉でも頼めます。Codexではこの方法を使います。Codexは、信頼したプラグインのhookだけを動かします。入れたあとと更新したあとに、一度 `/hooks` で信頼してください。
+「Agent Lampを開いて」のように、言葉でも頼めます。Codexではこの方法を使います。設定ファイルを手で編集する必要はなく、ボードは自動で立ち上がり、自動で止まります。Codexで必要なhookの信頼も含めて、詳しくは[インストールと起動](docs/ja/guide/getting-started.md)を見てください。
 
-どちらのツールも同じボードを使います。カードには両方で分かることだけを出すので、どちらのカードも同じ意味になります。両方が並んでいるときは、どちらのツールかの印も出ます。違いが1つだけ残っています。Codexはエラーで終わったことを知らせないため、そのチャットは「作業中」のままになります。
+## iPadに出す
 
-プラグインを入れたり設定を変えたりしたあとは、新しいセッションを始めるか、開いているセッションで `/reload-plugins` を実行してください。
+1. プラグインの設定で **Show on home network** をオンにし、新しいセッションを始めます。
+2. `/agent-lamp:board qr` を実行し、QRコードを読み取ります。
+3. Safariで **共有** → **ホーム画面に追加** を選びます。
 
-## iPadやスマートフォンに出す
+詳しくは[iPad・スマートフォン・アプリ](docs/ja/guide/devices.md)にあります。
 
-1. Claude Codeで `/plugin configure agent-lamp@agent-lamp` を実行して **Show on home network** をオンにし、新しいセッションを始めます。Codexだけを使う場合は、`echo 1 > ~/.config/agent-lamp/lan` を実行してボードを起動し直します。
-2. `/agent-lamp:board qr` を実行し、QRコードを読み取ります。同じWi-Fiにつないでおいてください。
-3. Safariの **共有** → **ホーム画面に追加** を選ぶと、全画面で開けます。**自動ロック** は **なし** にします。
+## データはMacの外に出ません
 
-アドレスに `lang=ja` や `lang=en` を足すと言語を、`fresh=10` を足すと明るく出す時間（分）を変えられます。アドレスにはもう `?` があるので、`&` でつなぎます。
-
-Macでは、ブラウザのアドレスバーやメニューから、ボードをアプリとしてインストールすることもできます。ボードが止まっていても開け、動き出すと自動でつながります。
-
-## アンインストール
-
-ボードを止めてから、プラグインを外します。プログラム、専用リンクの合言葉、ログは、両方のツールで共有しているので `~/.config/agent-lamp` に残ります。完全に消すには、このフォルダも削除してください。
-
-## プライバシー
-
-- ボードが受け取るのは、フォルダ名、チャットの名前、ツールの名前、サブエージェントの種類です。会話、コマンド、そのほかのツールの入力は送りません。
-- イベントを受け取るのは、このMacの中からだけです。インターネットとの通信は、プログラムのダウンロードだけです。
-- Wi-Fiへの表示は、初めはオフです。見るだけで、専用のリンクが必要です。暗号化されないHTTPなので、信頼できるネットワークでだけオンにしてください。リンクを作り直すには、`~/.config/agent-lamp/token` を消してボードを起動し直します。
-
-ほかのエージェントからイベントを送る形式は、[英語版](README.md#other-agents)にあります。
+ボードに届くのは、チャット、フォルダ、ツールの名前、サブエージェントの種類、そして状態だけです。会話やコマンドの中身は届きません。インターネットには何も送らず、ほかの端末から見られるのは、あなたが設定をオンにして専用リンクを渡したときだけです。詳しくは[プライバシーと安全](docs/ja/guide/privacy.md)にあります。
 
 ## 開発
 
 ```sh
-cargo test                                        # ルール、hook、サーバー、プラグインのスクリプト
-node --test web/test/*.mjs                        # 画面のロジック
-pnpm --dir e2e install && pnpm --dir e2e test     # hookから画面まで。ChromiumとiPadのWebKit
-cargo clippy --all-targets -- -D warnings
-claude plugin validate plugins/agent-lamp
+cargo test
+pnpm --dir e2e install && pnpm --dir e2e test
 ```
 
-自分でビルドしたものを、このリポジトリから動かします。データの置き場所とポートを分け、ふだん使うボードに影響しないようにします。
+[開発者向けのドキュメント](docs/ja/dev/index.md)に、準備とテスト、[仕組み](docs/ja/dev/architecture.md)、[自分のプログラムからイベントを送る方法](docs/ja/dev/events.md)、[エージェントの足し方](docs/ja/dev/add-an-agent.md)があります。サイトとして読むには、`pnpm --dir docs install && pnpm --dir docs dev` を実行します。
 
-```sh
-cargo build
-AGENT_LAMP_BIN="$PWD/target/debug/agent-lamp" AGENT_LAMP_HOME=/tmp/agent-lamp AGENT_LAMP_PORT=48615 \
-  claude --plugin-dir plugins/agent-lamp
-```
+## ライセンス
 
-`docs/images/` の画像は、`pnpm --dir e2e capture` で撮り直せます。内容は `e2e/capture/scenes.ts` の架空のチャットです。
-
-構成、梱包、言語の足し方は、[英語版](README.md#development)にあります。
+[MIT](LICENSE)です。Claude CodeはAnthropic、CodexはOpenAIの製品です。Agent Lampは独立したプロジェクトで、どちらの会社とも関係はありません。
