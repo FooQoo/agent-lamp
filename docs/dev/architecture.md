@@ -39,7 +39,7 @@ A module uses only the layers below it. `tests/module_directions.rs` fails when 
 
 ## Replacing the server
 
-A newer hook, or a new session with another setting, asks the running server to make room. The server saves its cards, leaves, and the next one takes them over within a second. A hook of an older version never replaces a newer server, because sessions keep the version they began with. Pages reload when the version changes.
+A newer hook, or a new session with another setting, asks the running server to make room. The server saves its cards, leaves, and the next one takes them over within a second. A hook of an older version never replaces a newer server. Pages reload when the version changes.
 
 ## The plugin
 
@@ -49,8 +49,11 @@ The plugin folder holds no program, only what fetches and calls it:
 |---|---|
 | `hooks/hooks.json`, `hooks/codex.json` | Which hooks run, for each tool |
 | `scripts/` | Download the program, check it, and run it |
-| `release.conf` | The version, address, and checksums of the program |
 | `skills/board/` | A thin entry: it runs `agent-lamp skills`, which prints the instructions, so they always match the program |
+
+Which version to run is not part of the plugin. Each release carries a `release.conf` with its version and checksums. Once a day, a new session fetches it from the newest release, downloads that program, and only then switches to it; if anything fails, the version in use stays.
+
+**The plugin's files should not change.** Codex runs a plugin's hooks only after the user trusted it, and wants that again when any of its files changes. Until then the cards of Codex silently stop. A test fails when a file changes, so that it happens on purpose. Put changes into the program instead: it also prints the text of the skill.
 
 ## Hooks on Windows
 

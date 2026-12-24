@@ -107,6 +107,52 @@ fn copy(from: &Path, to: &Path) {
     }
 }
 
+fn program_exists(folder: &Path) -> bool {
+    folder
+        .join(format!("agent-lamp{}", std::env::consts::EXE_SUFFIX))
+        .exists()
+}
+
+/// Puts out a release with the program in `folder`.
+fn put_out(folder: &Path, version: &str, program: &str) {
+    let archive = format!("agent-lamp-{version}-{}.tar.gz", target());
+    let tar = if cfg!(windows) {
+        r"C:\Windows\System32\tar.exe"
+    } else {
+        "tar"
+    };
+    succeed(
+        Command::new(tar)
+            .args(["-czf", &archive, program])
+            .current_dir(folder),
+    );
+    let hash = if cfg!(windows) {
+        let script = format!("(Get-FileHash '{archive}').Hash.ToLower()");
+        succeed(
+            Command::new("powershell")
+                .args(["-NoProfile", "-Command", &script])
+                .env_remove("PSModulePath")
+                .current_dir(folder),
+        )
+    } else {
+        succeed(
+            Command::new("shasum")
+                .args(["-a", "256", &archive])
+                .current_dir(folder),
+        )
+    };
+    let hash = hash.split_whitespace().next().unwrap();
+    let key = target().replace('-', "_");
+    let mut conf = format!("version={version}\nsha256_{key}={hash}\n");
+    // Git Bash on an ARM computer is an emulated program and asks for this one.
+    if cfg!(all(windows, target_arch = "aarch64")) {
+        let other = archive.replace("aarch64", "x86_64");
+        std::fs::copy(folder.join(&archive), folder.join(other)).unwrap();
+        conf += &format!("sha256_x86_64_pc_windows_msvc={hash}\n");
+    }
+    std::fs::write(folder.join("release.conf"), conf).unwrap();
+}
+
 impl Installed {
     fn new(name: &str) -> Installed {
         let dir = std::env::temp_dir().join(format!("lamp hooks {name} {}", std::process::id()));
@@ -119,44 +165,7 @@ impl Installed {
         std::fs::create_dir_all(&release).unwrap();
         let program = format!("agent-lamp{}", std::env::consts::EXE_SUFFIX);
         std::fs::copy(env!("CARGO_BIN_EXE_agent-lamp"), release.join(&program)).unwrap();
-        let archive = format!("agent-lamp-9.9.9-{}.tar.gz", target());
-        let tar = if cfg!(windows) {
-            r"C:\Windows\System32\tar.exe"
-        } else {
-            "tar"
-        };
-        succeed(
-            Command::new(tar)
-                .args(["-czf", &archive, &program])
-                .current_dir(&release),
-        );
-        let hash = if cfg!(windows) {
-            let script = format!("(Get-FileHash '{archive}').Hash.ToLower()");
-            succeed(
-                Command::new("powershell")
-                    .args(["-NoProfile", "-Command", &script])
-                    .env_remove("PSModulePath")
-                    .current_dir(&release),
-            )
-        } else {
-            succeed(
-                Command::new("shasum")
-                    .args(["-a", "256", &archive])
-                    .current_dir(&release),
-            )
-        };
-        let hash = hash.split_whitespace().next().unwrap();
-        let mut conf = format!(
-            "version=9.9.9\nurl=\nsha256_{}={hash}\n",
-            target().replace('-', "_")
-        );
-        // Git Bash on an ARM computer is an emulated program and asks for this one.
-        if cfg!(all(windows, target_arch = "aarch64")) {
-            let other = archive.replace("aarch64", "x86_64");
-            std::fs::copy(release.join(&archive), release.join(other)).unwrap();
-            conf += &format!("sha256_x86_64_pc_windows_msvc={hash}\n");
-        }
-        std::fs::write(dir.join("plugin/release.conf"), conf).unwrap();
+        put_out(&release, "9.9.9", &program);
 
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let served = listener.local_addr().unwrap().port();
@@ -259,7 +268,7 @@ impl Installed {
             let read = |name: &str| std::fs::read_to_string(self.dir.join("home").join(name));
             panic!(
                 "no board: {:?} {:?} {:?} {:?}",
-                std::fs::read_to_string(self.dir.join("plugin/release.conf")),
+                std::fs::read_to_string(self.dir.join("home/release.conf")),
                 std::fs::read_dir(self.dir.join("home/bin/9.9.9"))
                     .map(|d| d.flatten().map(|e| e.file_name()).collect::<Vec<_>>()),
                 read("fetch.log"),
@@ -294,6 +303,26 @@ impl Installed {
         assert_eq!(self.cards()[0]["state"], "done", "{shell:?}");
         self.hook(file, shell, "SessionEnd", json!({}));
         assert!(self.cards().is_empty(), "{shell:?}");
+    }
+
+    /// A day later there is a newer release, and the next session moves to it.
+    fn updates(&self, file: &str, shell: Shell) {
+        let program = format!("agent-lamp{}", std::env::consts::EXE_SUFFIX);
+        put_out(&self.dir.join("release"), "9.9.10", &program);
+        let conf = self.dir.join("home/release.conf");
+        let yesterday = std::time::SystemTime::now() - Duration::from_secs(25 * 3600);
+        std::fs::File::options()
+            .write(true)
+            .open(&conf)
+            .unwrap()
+            .set_modified(yesterday)
+            .unwrap();
+        self.hook(file, shell, "SessionStart", json!({ "source": "startup" }));
+        let conf = std::fs::read_to_string(conf).unwrap();
+        assert!(conf.starts_with("version=9.9.10"), "{shell:?}: {conf}");
+        assert!(program_exists(&self.dir.join("home/bin/9.9.10")));
+        self.hook(file, shell, "Stop", json!({}));
+        assert_eq!(self.cards()[0]["state"], "done", "{shell:?}");
     }
 }
 
@@ -345,6 +374,7 @@ fn claude_code_hooks_work_in_every_shell() {
         // Each shell downloads the program itself.
         let plugin = Installed::new(&format!("claude {i}"));
         plugin.goes_through_a_session("hooks.json", shell);
+        plugin.updates("hooks.json", shell);
     }
 }
 
@@ -355,7 +385,9 @@ fn codex_hooks_work() {
     let shell = Shell::Cmd;
     #[cfg(unix)]
     let shell = Shell::Unix;
-    Installed::new("codex").goes_through_a_session("codex.json", shell);
+    let plugin = Installed::new("codex");
+    plugin.goes_through_a_session("codex.json", shell);
+    plugin.updates("codex.json", shell);
 }
 
 /// The other way in: what the skill tells an agent to run on Windows without a Unix shell.

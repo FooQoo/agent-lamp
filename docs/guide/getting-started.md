@@ -25,12 +25,12 @@ You can also just say “open Agent Lamp”.
    codex plugin add agent-lamp@agent-lamp
    ```
 
-2. Run `/hooks` in Codex and trust the hooks of Agent Lamp. Codex runs a plugin's hooks only after that. It updates plugins by itself, and wants you to trust the hooks again after every update.
+2. Run `/hooks` in Codex and trust the hooks of Agent Lamp. Codex runs a plugin's hooks only after that. It asks again if a file of the plugin changes, which is rare.
 3. Say “open Agent Lamp”.
 
 ## What happens at the first session
 
-The plugin downloads the program for your computer in the background and compares it with the checksum it carries. A program that does not match is not used. Your session does not wait for this; cards appear once the program is there.
+The plugin downloads the program for your computer in the background and compares it with the checksum of the release. A program that does not match is not used. Your session does not wait for this; cards appear once the program is there.
 
 From then on the board starts by itself when a session does something. It stops after 30 minutes without cards and without an open page.
 
@@ -39,6 +39,10 @@ From then on the board starts by itself when a session does something. It stops 
 Move the browser window to the second screen and make it full screen with <kbd>⌃⌘F</kbd> on a Mac or <kbd>F11</kbd> on Windows and Linux. For another device, see [iPad, phone, and app](./devices).
 
 ## Update
+
+The program updates itself: once a day, a new session looks for a newer release. The board is replaced, keeps its cards, and open pages reload by themselves.
+
+The plugin around it rarely changes. To update it too:
 
 ```sh
 claude plugin marketplace update agent-lamp
@@ -52,7 +56,7 @@ codex plugin marketplace upgrade agent-lamp
 codex plugin add agent-lamp@agent-lamp
 ```
 
-The next new session replaces the running board, keeps its cards, and open pages reload by themselves.
+Codex may also do this by itself. After an update of the plugin, it wants you to trust the hooks again with `/hooks`.
 
 ## Uninstall
 

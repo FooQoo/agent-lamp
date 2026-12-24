@@ -25,6 +25,7 @@ Everything is in `~/.config/agent-lamp`. On Windows, `~` is your user folder, su
 | File | What it is |
 |---|---|
 | `bin/` | The program, one folder for each version |
+| `release.conf` | The version in use and its checksums, from the newest release |
 | `token` | The secret part of the private link |
 | `lan` | `1` while the network board is on |
 | `paused` | There while you keep the board stopped |

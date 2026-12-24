@@ -31,5 +31,5 @@ In Codex, a reviewer of its own can decide for you, and often does by default (`
 | | Claude Code | Codex |
 |---|---|---|
 | Open the board | `/agent-lamp:board`, or ask for it | Ask for it: “open Agent Lamp” |
-| After installing or updating | Start a new session | Also trust the hooks with `/hooks` |
+| After installing | Start a new session | Also trust the hooks with `/hooks` |
 | Turn on the network board | In the plugin's settings | With a file, see [Turn on the network board](./devices#turn-on-the-network-board) |

@@ -80,8 +80,7 @@ jobs:
         run: |
           echo "version=$(sh scripts/raise-version.sh "$RAISE")" >> "$GITHUB_OUTPUT"
           sh scripts/pin.sh
-          [ "$(grep -c '^sha256_.*=[0-9a-f]\{64\}$' plugins/agent-lamp/release.conf)" = 6 ]
-      - run: cargo test --locked --test plugin
+          [ "$(grep -c '^sha256_.*=[0-9a-f]\{64\}$' release-out/release.conf)" = 6 ]
       - name: Install from the archives
         env:
           AGENT_LAMP_HOME: ${{ runner.temp }}/agent-lamp
@@ -89,7 +88,7 @@ jobs:
         run: |
           got=$(AGENT_LAMP_RELEASE_URL="file://$PWD/release-out" sh plugins/agent-lamp/scripts/agent-lamp --version)
           echo "$got" && [ "$got" = "agent-lamp $VERSION" ]
-      # People get the plugin from main, and it looks for its archives at once: main goes last.
+      # The release comes first: programs that are out update themselves from it.
       - name: Publish
         if: inputs.publish
         env:

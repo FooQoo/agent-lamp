@@ -12,7 +12,9 @@ A chat's name can say what you work on. Keep that in mind when others can see th
 
 ## Where it goes
 
-The board runs on your computer and keeps its cards in memory. Only while a new version takes over do they pass through a file, which is deleted at once. Nothing is sent to the internet. The only connection to the outside is the download of the program, which is compared with a checksum in the plugin before it is used.
+The board runs on your computer and keeps its cards in memory. Only while a new version takes over do they pass through a file, which is deleted at once. Nothing is sent to the internet. The only connection to the outside is to GitHub: once a day, a new session looks for a newer release of the program and downloads it. Nothing about you or your chats is part of that.
+
+A download is used only if it matches the checksum of its release. That catches a broken or exchanged file, but not a release made by someone who took over the repository.
 
 ## Who can see the board
 

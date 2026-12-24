@@ -32,7 +32,7 @@ A page that says 403 has an old or incomplete link. Scan the QR code again.
 
 ## A card says it is at work, but nothing happens
 
-- Codex updates plugins by itself, and stops their hooks until you trust them again. Run `/hooks` in Codex.
+- When the plugin itself was updated, Codex stops its hooks until you trust them again. Run `/hooks` in Codex.
 - In Codex, a turn that ended with an error does not tell the board. See [Claude Code and Codex](./tools).
 - An agent that was closed by force cannot say goodbye. Hide the card with ×; it leaves by itself after six hours.
 
