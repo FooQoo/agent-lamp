@@ -61,7 +61,8 @@ function render() {
 }
 
 function connect() {
-  const es = new EventSource('/v1/stream');
+  const k = params.get('k');
+  const es = new EventSource(k ? `/v1/stream?k=${encodeURIComponent(k)}` : '/v1/stream');
   es.onmessage = (e) => {
     data = JSON.parse(e.data);
     offset = data.now - Date.now();

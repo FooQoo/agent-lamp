@@ -31,6 +31,21 @@ npm run demo:loop   # 1件を 作業中→許可待ち→作業中→完了 と5
 npm run demo:clear  # サンプルを消す
 ```
 
+## iPad で見る（家の Wi-Fi）
+
+Sidecar を使わず、iPad の Safari で直接ボードを開く。Mac の画面が消えていても見られ、Mac がスリープから戻れば自動で再接続する。
+
+```sh
+scripts/autostart.sh qr    # Mac に QR を出す → iPad のカメラで読み取る
+scripts/autostart.sh url   # URL を表示してクリップボードにコピー（ユニバーサルクリップボードで iPad に貼れる）
+```
+
+- Wi-Fi に出すのは見るだけの画面（ポート 47616）。状態の書き込みは Mac の中（127.0.0.1:47615）だけ
+- URL の `k=` が合言葉。ないか違えば 403。合言葉は `~/.config/agent-lamp/token`（初回起動時に作成）。変えたいときはこのファイルを消して `scripts/autostart.sh install`
+- iPad では Safari の共有メニューから「ホーム画面に追加」すると全画面で開ける。設定 > 画面表示と明るさ > 自動ロック を「しない」に
+- 初回、macOS が node の受信接続を許可するか聞いてきたら「許可」
+- Wi-Fi に出したくないときは、`scripts/autostart.sh` の plist から `AGENT_LAMP_LAN` を外して `install`
+
 ## 止め方
 
 `scripts/autostart.sh stop`（手で `npm start` した場合は Ctrl+C）。サーバーが止まっていても Claude Code には影響しない（hook は裏で動き、送信は1秒で諦めて常に正常終了する）。
