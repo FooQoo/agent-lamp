@@ -20,7 +20,7 @@ pub(super) fn run(settings: &Settings, clear: bool) -> ExitCode {
                 reason: &str,
                 detail: &str,
                 minutes: u64| {
-        json!({ "source": "demo", "session": id, "project": project, "title": title,
+        json!({ "source": if id == "3" { "codex" } else { "claude-code" }, "session": format!("demo-{id}"), "project": project, "title": title,
                 "state": if clear { "ended" } else { state }, "reason": Some(reason).filter(|r| !r.is_empty()), "detail": detail,
                 "at": if clear { now } else { now - minutes * 60_000 } })
     };
@@ -48,8 +48,10 @@ pub(super) fn run(settings: &Settings, clear: bool) -> ExitCode {
     ];
     if !clear {
         for (id, kind) in [("a", "Explore"), ("b", "Explore"), ("c", "Plan")] {
-            events.push(json!({ "source": "demo", "session": "4", "project": "app",
-                "subagent": { "id": id, "type": kind, "status": "running" } }));
+            events.push(
+                json!({ "source": "claude-code", "session": "demo-4", "project": "app",
+                "subagent": { "id": id, "type": kind, "status": "running" } }),
+            );
         }
     }
     let body = serde_json::Value::from(events).to_string();

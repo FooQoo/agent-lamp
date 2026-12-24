@@ -7,4 +7,4 @@ here=$(cd "$(dirname "$0")" && pwd) || exit 0
 if [ ! -x "$binary" ] && [ -z "$(find "$log" -mmin -30 2>/dev/null)" ]; then
   fetch
 fi
-exec sh "$here/agent-lamp" hook --agent claude
+exec sh "$here/agent-lamp" hook --agent "${1:-claude}"

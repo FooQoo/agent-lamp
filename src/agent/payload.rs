@@ -1,29 +1,58 @@
-//! Claude Code hook payloads. Only metadata leaves this module: no prompt,
+//! The hook payloads of Claude Code. Codex sends the same events with the same
+//! fields; [`Tool`] holds what differs. Only metadata leaves this module: no prompt,
 //! message, command, or other tool input.
 
 use serde_json::Value;
 
 use super::{Report, title};
+
+/// A tool whose hooks send these payloads.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) enum Tool {
+    Claude,
+    Codex,
+}
+
+impl Tool {
+    fn source(self) -> &'static str {
+        match self {
+            Tool::Claude => "claude-code",
+            Tool::Codex => "codex",
+        }
+    }
+
+    /// The chat's name, when the payload does not carry it.
+    fn title(self, payload: &Value) -> Option<String> {
+        match self {
+            Tool::Claude => title::from_transcript(field(payload, "transcript_path")?),
+            Tool::Codex => title::from_codex_index(field(payload, "session_id")?),
+        }
+    }
+}
 use crate::domain::{Event, Reason, State, Subagent, SubagentStatus};
 
 fn field<'a>(payload: &'a Value, key: &str) -> Option<&'a str> {
     payload.get(key)?.as_str().filter(|v| !v.is_empty())
 }
 
-pub(super) fn report(payload: &Value, at: u64) -> Report {
+pub(super) fn report(tool: Tool, payload: &Value, at: u64) -> Report {
     let name = field(payload, "hook_event_name").unwrap_or_default();
     Report {
-        event: event(payload, at),
-        // Claude Code waits for Interrupt hooks and gives SessionEnd little time.
+        event: event(tool, payload, at),
+        // The tools wait for Interrupt hooks and give SessionEnd little time.
         may_start: !matches!(name, "Interrupt" | "SessionEnd"),
         settings_are_current: name == "SessionStart",
     }
 }
 
-fn event(payload: &Value, at: u64) -> Option<Event> {
+fn event(tool: Tool, payload: &Value, at: u64) -> Option<Event> {
+    // Codex replays a recorded call for review: nothing runs and no end follows.
+    if payload.get("review_only").and_then(Value::as_bool) == Some(true) {
+        return None;
+    }
     let name = field(payload, "hook_event_name")?;
     let mut event = Event {
-        source: "claude-code".into(),
+        source: tool.source().into(),
         session: field(payload, "session_id")?.into(),
         project: Some(project(field(payload, "cwd").unwrap_or_default())),
         agent: field(payload, "agent_id").map(Into::into),
@@ -31,7 +60,7 @@ fn event(payload: &Value, at: u64) -> Option<Event> {
         ..Event::default()
     };
     if let "SubagentStart" | "SubagentStop" = name {
-        // Claude Code's own helpers (prompt suggestions, /btw) have no type.
+        // Its own helpers (prompt suggestions, /btw) have no type.
         event.subagent = Some(Subagent {
             id: field(payload, "agent_id")?.into(),
             kind: field(payload, "agent_type")?.into(),
@@ -47,7 +76,7 @@ fn event(payload: &Value, at: u64) -> Option<Event> {
     event.state = Some(state);
     event.reason = reason;
     event.detail = match reason {
-        Some(Reason::Tool | Reason::Permission) => tool(payload),
+        Some(Reason::Tool | Reason::Permission) => tool_name(payload),
         Some(Reason::Error) => field(payload, "error").map(Into::into),
         _ => None,
     };
@@ -55,7 +84,7 @@ fn event(payload: &Value, at: u64) -> Option<Event> {
     if !matches!(name, "PreToolUse" | "PostToolUse" | "PostToolUseFailure") {
         event.title = field(payload, "session_title")
             .map(Into::into)
-            .or_else(|| title::from_transcript(field(payload, "transcript_path")?));
+            .or_else(|| tool.title(payload));
     }
     Some(event)
 }
@@ -69,7 +98,7 @@ fn state(name: &str, payload: &Value) -> Option<(State, Option<Reason>)> {
             working(Reason::Thinking)
         }
         "PreToolUse" | "PermissionRequest" => match tool {
-            Some("AskUserQuestion") => waiting(Reason::Question),
+            Some("AskUserQuestion" | "request_user_input") => waiting(Reason::Question),
             Some("ExitPlanMode") => waiting(Reason::PlanApproval),
             _ if name == "PreToolUse" => working(Reason::Tool),
             _ => waiting(Reason::Permission),
@@ -90,7 +119,7 @@ fn state(name: &str, payload: &Value) -> Option<(State, Option<Reason>)> {
 }
 
 /// The tool's name; for an MCP tool, its server.
-fn tool(payload: &Value) -> Option<String> {
+fn tool_name(payload: &Value) -> Option<String> {
     let name = field(payload, "tool_name")?;
     Some(match name.strip_prefix("mcp__") {
         Some(rest) => format!("MCP {}", rest.split("__").next().unwrap_or_default()),
@@ -126,6 +155,7 @@ mod tests {
     fn names_what_the_chat_waits_for() {
         let request = |tool: &str| {
             let e = event(
+                Tool::Claude,
                 &payload("PermissionRequest", json!({ "tool_name": tool })),
                 1,
             )
@@ -163,7 +193,7 @@ mod tests {
             "SubagentStart",
             "SubagentStop",
         ] {
-            let e = event(&payload(name, secret.clone()), 1).expect(name);
+            let e = event(Tool::Claude, &payload(name, secret.clone()), 1).expect(name);
             let sent = serde_json::to_string(&e).unwrap();
             assert!(!sent.contains("SECRET"), "{name}: {sent}");
             assert_eq!(e.project.as_deref(), Some("app"));
@@ -171,16 +201,26 @@ mod tests {
     }
 
     #[test]
+    fn codex_cards_are_told_apart() {
+        let p = payload("PreToolUse", json!({ "tool_name": "request_user_input" }));
+        let e = event(Tool::Codex, &p, 1).unwrap();
+        assert_eq!(e.source, "codex");
+        assert_eq!(e.reason, Some(Reason::Question));
+        let replay = json!({ "tool_name": "Bash", "review_only": true });
+        assert!(event(Tool::Codex, &payload("PreToolUse", replay), 1).is_none());
+    }
+
+    #[test]
     fn ignores_idle_notices_and_internal_agents() {
         let idle = json!({ "notification_type": "idle_prompt" });
-        assert!(event(&payload("Notification", idle), 1).is_none());
+        assert!(event(Tool::Claude, &payload("Notification", idle), 1).is_none());
         let internal = json!({ "agent_id": "a", "agent_type": "" });
-        assert!(event(&payload("SubagentStart", internal), 1).is_none());
+        assert!(event(Tool::Claude, &payload("SubagentStart", internal), 1).is_none());
     }
 
     #[test]
     fn events_the_agent_waits_for_never_start_the_server() {
-        let may = |name: &str| report(&payload(name, json!({})), 1).may_start;
+        let may = |name: &str| report(Tool::Claude, &payload(name, json!({})), 1).may_start;
         assert!(!may("Interrupt") && !may("SessionEnd"));
         assert!(may("SessionStart") && may("Stop"));
     }

@@ -1,7 +1,7 @@
 //! The hook: reads what an agent reports on stdin and sends it to the board.
 //! It never prints, never fails, and never holds the agent up for long.
 
-mod claude;
+mod payload;
 mod title;
 
 use std::io::Read;
@@ -34,10 +34,12 @@ pub fn run(agent: &str) {
     let Ok(payload) = serde_json::from_str::<Value>(&input) else {
         return;
     };
-    let report = match agent {
-        "claude" => claude::report(&payload, at),
+    let tool = match agent {
+        "claude" => payload::Tool::Claude,
+        "codex" => payload::Tool::Codex,
         _ => return,
     };
+    let report = payload::report(tool, &payload, at);
     send(&Settings::load(), &report);
 }
 

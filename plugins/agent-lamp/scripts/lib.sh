@@ -4,7 +4,8 @@
 value() { sed -n "s/^$1=//p" "$here/../release.conf"; }
 
 version=$(value version)
-data="${CLAUDE_PLUGIN_DATA:-$HOME/.config/agent-lamp/plugin}"
+# One copy for all agents that have this plugin.
+data="${AGENT_LAMP_HOME:-$HOME/.config/agent-lamp}"
 log="$data/fetch.log" # present only after a failure
 binary="${AGENT_LAMP_BIN:-$data/bin/$version/agent-lamp}"
 

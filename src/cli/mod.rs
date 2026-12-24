@@ -14,7 +14,7 @@ const USAGE: &str = "usage: agent-lamp <command>
   stop                 stop the board until the next `open`
   demo [--clear]       show sample cards, or remove them
   serve                run the server in the foreground
-  hook --agent claude  report a hook event read from standard input";
+  hook --agent <name>  report a hook event of claude or codex from standard input";
 
 pub fn run() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();

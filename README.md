@@ -2,7 +2,7 @@
 
 # Agent Lamp
 
-A board you can read from across the room. It shows which Claude Code sessions are working, which wait for you, and which are done. Leave it open on a second screen, an iPad, or a phone.
+A board you can read from across the room. It shows which Claude Code and Codex sessions are working, which wait for you, and which are done. Leave it open on a second screen, an iPad, or a phone.
 
 [日本語](README.ja.md)
 
@@ -18,7 +18,7 @@ The board uses the language of the device that shows it: English or Japanese.
 
 ## Install
 
-Agent Lamp is a Claude Code plugin for macOS (Apple silicon and Intel). It is not released yet; see [Development](#development) to run it from this repository.
+Agent Lamp is a plugin for Claude Code and Codex on macOS (Apple silicon and Intel). It is not released yet; see [Development](#development) to run it from this repository.
 
 You do not edit any settings by hand. At the first session, the plugin downloads the program for your Mac in the background and checks it against the checksum in the plugin. The board starts by itself when a session does something, and stops after 30 minutes with no cards and no open page.
 
@@ -28,11 +28,15 @@ You do not edit any settings by hand. At the first session, the plugin downloads
 | `/agent-lamp:pair` | Shows a QR code to open the board on an iPad or phone |
 | `/agent-lamp:stop` | Stops the board until you open it again |
 
+In Codex, ask for it in words, such as “open Agent Lamp”. Codex runs a plugin's hooks only after you trust them: run `/hooks` once after you install or update the plugin.
+
+Both tools share one board, and each card says which tool it belongs to. Install the plugin in one of them or in both.
+
 After you install or change the plugin, start a new session or run `/reload-plugins` in the open ones.
 
 ## Show it on an iPad or phone
 
-1. Run `/plugin configure agent-lamp@agent-lamp`, turn on **Show on home network**, and start a new session.
+1. In Claude Code, run `/plugin configure agent-lamp@agent-lamp`, turn on **Show on home network**, and start a new session. If you use only Codex, run `echo 1 > ~/.config/agent-lamp/lan` and restart the board.
 2. Run `/agent-lamp:pair` and scan the code. The device has to be on the same Wi-Fi.
 3. In Safari, choose **Share** → **Add to Home Screen** to open it full screen, and set **Auto-Lock** to **Never**.
 

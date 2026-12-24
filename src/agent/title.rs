@@ -1,25 +1,52 @@
-//! The chat's name from the end of the transcript. The transcript's format is
-//! not a public interface: when it changes, the board shows the folder instead.
+//! The chat's name from the files the tools keep. Their format is not a public
+//! interface: when it changes, the board shows the folder instead.
 
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
+use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
 const TAIL: u64 = 8_000_000;
 
+/// Claude Code notes the name in the transcript.
 pub(super) fn from_transcript(path: &str) -> Option<String> {
     let path = match path.strip_prefix("~/") {
-        Some(rest) => format!("{}/{rest}", std::env::var("HOME").ok()?),
-        None => path.to_owned(),
+        Some(rest) => home()?.join(rest),
+        None => path.into(),
     };
+    newest_title(&tail(&path)?)
+}
+
+/// Codex appends every new name of a chat to one index file.
+pub(super) fn from_codex_index(session: &str) -> Option<String> {
+    let codex = std::env::var_os("CODEX_HOME")
+        .map(PathBuf::from)
+        .or_else(|| Some(home()?.join(".codex")))?;
+    indexed_title(&tail(&codex.join("session_index.jsonl"))?, session)
+}
+
+fn home() -> Option<PathBuf> {
+    std::env::var_os("HOME").map(PathBuf::from)
+}
+
+fn tail(path: &Path) -> Option<Vec<u8>> {
     let mut file = File::open(path).ok()?;
     let length = file.metadata().ok()?.len();
     file.seek(SeekFrom::Start(length.saturating_sub(TAIL)))
         .ok()?;
     let mut tail = Vec::new();
     file.take(TAIL).read_to_end(&mut tail).ok()?;
-    newest_title(&tail)
+    Some(tail)
+}
+
+fn indexed_title(index: &[u8], session: &str) -> Option<String> {
+    index
+        .rsplit(|byte| *byte == b'\n')
+        .filter_map(|line| serde_json::from_slice::<Value>(line).ok())
+        .find(|record| record["id"] == session)
+        .and_then(|record| Some(record["thread_name"].as_str()?.trim().to_owned()))
+        .filter(|name| !name.is_empty())
 }
 
 /// A name the user chose (`/rename`) wins over a generated one.
@@ -56,7 +83,7 @@ fn newest_title(tail: &[u8]) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::newest_title;
+    use super::{indexed_title, newest_title};
 
     #[test]
     fn the_newest_generated_title_is_used_unless_the_user_chose_one() {
@@ -68,5 +95,15 @@ mod tests {
         assert_eq!(read(&[old, new, chat]).as_deref(), Some("New"));
         assert_eq!(read(&[own, new]).as_deref(), Some("Mine"));
         assert_eq!(read(&[chat, "cut off"]), None);
+    }
+
+    #[test]
+    fn codex_names_come_from_the_newest_record_of_the_chat() {
+        let index = br#"{"id":"a","thread_name":"Old"}
+{"id":"a","thread_name":"New"}
+{"id":"b","thread_name":"Other"}
+"#;
+        assert_eq!(indexed_title(index, "a").as_deref(), Some("New"));
+        assert_eq!(indexed_title(index, "c"), None);
     }
 }

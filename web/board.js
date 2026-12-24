@@ -53,7 +53,7 @@ const WORDS = {
     disconnected: 'サーバーに接続できません（再接続を試みています）',
   },
 };
-const SOURCE = { 'claude-code': 'Claude Code', codex: 'Codex' };
+const SOURCE = { 'claude-code': 'Claude', codex: 'Codex' };
 let data = { sessions: [] };
 let offset = 0; // server clock - local clock
 const params = new URLSearchParams(location.search);
@@ -87,6 +87,8 @@ function subagentsText(s) {
   const kinds = [...counts].map(([type, n]) => (n > 1 ? `${type}×${n}` : type));
   return words.subagents(s.subagents.length, kinds.join(words.separator));
 }
+
+const badge = (source) => `<span class="source">${esc(source)}</span>`;
 
 function whyText(s) {
   const why = Object.hasOwn(words.reason, s.reason ?? '') ? words.reason[s.reason](s.detail) : s.detail;
@@ -153,8 +155,9 @@ function card(s) {
   const working = s.state === 'working';
   // big text: the chat's name when known, otherwise the folder; the folder goes in the small line
   const name = s.title || s.project;
-  const where = s.title ? s.project : `${SOURCE[s.source] || s.source} ${s.session.slice(0, 4)}`;
-  const head = working ? '' : `<div class="label">${esc(words.state[s.state])}<span class="sid"> · ${esc(where)}</span></div>`;
+  const source = SOURCE[s.source] || s.source;
+  const where = s.title ? s.project : s.session.slice(0, 4);
+  const head = working ? '' : `<div class="label">${esc(words.state[s.state])}<span class="sid"> · ${esc(where)}</span>${badge(source)}</div>`;
   // From the request to now, waits included. A finished chat's total stands still.
   const total = words.total(duration((s.state === 'done' ? s.since : serverNow()) - s.startedAt));
   // First seen when it was already done: how long it took is not known.
@@ -166,7 +169,7 @@ function card(s) {
     <button class="close" data-id="${esc(idOf(s))}" aria-label="${esc(words.dismiss)}: ${esc(name)}">×<span class="glass"></span></button>
     ${head}
     <div class="project">${esc(name)}</div>
-    <div class="row"><div class="detail">${esc(why)}</div><div class="elapsed">${esc(time)}</div></div>
+    <div class="row"><div class="detail">${working ? badge(source) : ''}${esc(why)}</div><div class="elapsed">${esc(time)}</div></div>
     <div class="row more"><div class="subs">${esc(subagentsText(s))}</div><div class="total">${working || unseen ? '' : esc(total)}</div></div>
   </div>`;
 }
