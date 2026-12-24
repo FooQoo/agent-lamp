@@ -68,6 +68,27 @@ html[lang='ja'] .lamp :is(h1, .closing h2) :is(span, em) { display: inline-block
 html[lang='ja'] .lamp h1 { font-size: clamp(30px, 4.6vw, 54px); }
 .lamp .hero p { margin: 16px auto 24px; max-width: 40em; font-size: 18px; line-height: 1.6; color: #c9d1cd; text-wrap: balance; }
 
+.lamp .start.second { background: none; box-shadow: inset 0 0 0 1px var(--vp-c-border); color: var(--vp-c-text-1); }
+.lamp .start.second:hover { background: none; box-shadow: inset 0 0 0 1px var(--green); }
+.lamp .actions { display: flex; justify-content: center; gap: 12px; margin-top: 22px; }
+.lamp .hero .meta { margin: 16px auto 0; font-size: 13px; color: var(--vp-c-text-3); }
+
+/* The commands stand on top of the line where the window is narrow. */
+.lamp .install { max-width: 520px; margin: 0 auto; text-align: left; }
+.lamp .tools { display: flex; gap: 4px; margin-bottom: 8px; }
+.lamp .tools button { padding: 5px 12px; border-radius: 99px; color: var(--vp-c-text-2); font-size: 13px; font-weight: 600; }
+.lamp .tools button[aria-pressed='true'] { background: rgba(25, 211, 107, .14); color: var(--green); }
+.lamp .install button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.lamp .commands { display: flex; align-items: flex-start; gap: 8px; padding: 12px 8px 12px 16px; border: 1px solid var(--vp-c-divider); border-radius: 12px; background: #0b0e0c; }
+.lamp .commands code { flex: 1; min-width: 0; font: 13px/1.8 var(--vp-font-family-mono); color: #e6ece8; }
+.lamp .commands code span { display: block; padding-left: 1.7em; text-indent: -1.7em; }
+/* Not text, so that it is not selected with the command. */
+.lamp .commands code span::before { content: '$ '; color: var(--green); }
+.lamp .commands button { position: relative; padding: 8px; border-radius: 8px; color: var(--vp-c-text-2); }
+.lamp .commands button:hover { color: var(--green); }
+.lamp .commands svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.lamp .commands .done { position: absolute; right: 0; bottom: calc(100% + 20px); white-space: nowrap; font-size: 12px; color: var(--green); }
+
 .lamp .tablet {
   max-width: 860px; margin: 52px auto 0; padding: 18px; border-radius: 34px; background: #111318;
   box-shadow: 0 0 0 1.5px #2c3035, 0 0 60px rgba(25, 211, 107, .34);
@@ -80,21 +101,6 @@ html[lang='ja'] .lamp h1 { font-size: clamp(30px, 4.6vw, 54px); }
 .lamp .picture { height: 72px; }
 .lamp .point h2 { margin-top: 16px; font-size: 20px; font-weight: 700; line-height: 1.4; }
 .lamp .point p { margin-top: 6px; color: var(--vp-c-text-2); }
-
-.lamp .install { max-width: 860px; margin: 110px auto 0; }
-.lamp .install h2 { text-align: center; font-size: 20px; font-weight: 700; }
-.lamp .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 24px; }
-.lamp .tool { min-width: 0; padding: 16px 18px; border: 1px solid var(--vp-c-divider); border-radius: 14px; background: #080a09; }
-.lamp .tool .head { display: flex; align-items: center; justify-content: space-between; }
-.lamp .tool h3 { font-weight: 700; }
-.lamp .tool button { min-height: 32px; padding: 0 12px; border: 1px solid var(--vp-c-border); border-radius: 99px; color: var(--green); font-size: 13px; }
-.lamp .tool button:hover { border-color: var(--green); }
-.lamp .tool button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.lamp .tool pre { margin: 12px 0; white-space: pre-wrap; font: 12.5px/1.8 var(--vp-font-family-mono); color: #e6ece8; }
-/* A command that needs a second line is indented there. */
-.lamp .tool pre span { display: block; padding-left: 1.5em; text-indent: -1.5em; }
-.lamp .tool p { color: var(--vp-c-text-2); font-size: 14px; }
-.lamp .tool p code { font-family: var(--vp-font-family-mono); color: var(--vp-c-text-1); }
 
 .lamp .closing { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 48px; max-width: 960px; margin: 0 auto; padding: 130px 0 96px; }
 .lamp .closing h2 { margin-bottom: 28px; font-size: clamp(38px, 5vw, 60px); }
@@ -124,18 +130,12 @@ html[lang='ja'] .lamp .closing h2 { font-size: clamp(30px, 4vw, 46px); }
   .lamp .on .firefly .lit .drop { opacity: 1; transition: opacity .8s 1.5s; }
 }
 
-@media (max-width: 959px) {
-  .lamp .install { max-width: 520px; }
-  .lamp .tools { grid-template-columns: 1fr; }
-}
-
 @media (max-width: 767px) {
   .lamp { padding: 40px 34px 0; }
   .lamp .hero p { font-size: 16px; }
   .lamp .tablet { margin: 40px -8px 0; padding: 9px; border-radius: 18px; }
   .lamp .screen { border-radius: 10px; }
   .lamp .points { grid-template-columns: 1fr; gap: 44px; margin-top: 60px; }
-  .lamp .install { margin-top: 72px; }
   .lamp .closing { grid-template-columns: 1fr; gap: 24px; padding: 90px 0 72px; text-align: center; }
   .lamp .firefly { order: -1; width: 210px; }
 }

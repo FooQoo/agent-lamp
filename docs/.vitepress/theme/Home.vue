@@ -24,13 +24,23 @@ const size = ref({ width: 0, height: 0 })
 const reached = ref(0)
 const arrived = ref(false)
 
-const copied = ref(-1)
+const tool = ref(0)
+const commands = computed<string[]>(() => words.value.install.tools[tool.value].commands)
+const copied = ref(false)
 let forget = 0
-async function copy(tool: number, commands: string[]) {
-  await navigator.clipboard.writeText(commands.join('\n') + '\n')
-  copied.value = tool
+async function copy() {
+  try {
+    await navigator.clipboard.writeText(commands.value.join('\n') + '\n')
+  } catch {
+    return // The commands can still be selected.
+  }
+  copied.value = true
   clearTimeout(forget)
-  forget = window.setTimeout(() => { copied.value = -1 }, 2000)
+  forget = window.setTimeout(() => { copied.value = false }, 2000)
+}
+function choose(i: number) {
+  tool.value = i
+  copied.value = false
 }
 
 const speed = { slowest: 500, fastest: 2600 }
@@ -63,7 +73,6 @@ function measure() {
     startX: logo ? logo.left - origin.left + logo.width * 0.34 : 40,
     board: box(all('.tablet')[0]),
     pictures: all('.picture').map(box).map((b) => ({ x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 })),
-    installBottom: box(all('.install')[0]).bottom,
     textBottoms: all('.point').map((el) => box(el).bottom),
     tail: { x: firefly.left + 716 * scale, y: firefly.top + 12 * scale },
   })
@@ -87,7 +96,7 @@ function goal() {
   const seen = depths.find((d) => d.y > y)?.length ?? total
   // As soon as the board is in sight it lights up, however low the window is.
   const board = all('.tablet')[0].getBoundingClientRect()
-  return board.top < window.innerHeight * 0.7 ? Math.max(seen, places[0]) : seen
+  return board.top < window.innerHeight * 0.85 ? Math.max(seen, places[0]) : seen
 }
 
 function show() {
@@ -145,7 +154,26 @@ watch(lang, () => nextTick(measure))
     <header class="hero">
       <h1><template v-for="part in words.headline.text" :key="part"><span>{{ part }}</span>{{ space }}</template><em>{{ words.headline.glow }}</em></h1>
       <p>{{ words.tagline }}</p>
-      <a class="start" :href="withBase(words.start.link)">{{ words.start.text }}</a>
+      <div class="install">
+        <div class="tools">
+          <button v-for="(one, i) in words.install.tools" :key="one.name" type="button" :aria-pressed="tool === i" @click="choose(i)">{{ one.name }}</button>
+        </div>
+        <div class="commands">
+          <code><span v-for="command in commands" :key="command">{{ command }}</span></code>
+          <button type="button" :aria-label="words.install.copy" @click="copy">
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+              <path v-if="copied" d="M5 12.5 10 17.5 19 7.5" />
+              <path v-else d="M9 9h11v11H9zM5 15H4V4h11v1" />
+            </svg>
+            <span class="done" aria-live="polite">{{ copied ? words.install.copied : '' }}</span>
+          </button>
+        </div>
+      </div>
+      <div class="actions">
+        <a class="start" :href="withBase(words.start.link)">{{ words.start.text }}</a>
+        <a class="start second" href="https://github.com/FooQoo/agent-lamp">GitHub</a>
+      </div>
+      <p class="meta">{{ words.meta }}</p>
     </header>
 
     <div class="tablet" :class="{ on: reached > 0 }">
@@ -162,24 +190,6 @@ watch(lang, () => nextTick(measure))
         <p>{{ point.details }}</p>
       </li>
     </ul>
-
-    <section class="install">
-      <h2>{{ words.install.title }}</h2>
-      <div class="tools">
-        <div v-for="(tool, i) in words.install.tools" :key="tool.name" class="tool">
-          <div class="head">
-            <h3>{{ tool.name }}</h3>
-            <button type="button" :aria-label="`${words.install.copy}: ${tool.name}`" @click="copy(i, tool.commands)">
-              <span aria-live="polite">{{ copied === i ? words.install.copied : words.install.copy }}</span>
-            </button>
-          </div>
-          <pre><code><span v-for="command in tool.commands" :key="command">{{ command + '\n' }}</span></code></pre>
-          <p>
-            <template v-for="(part, k) in tool.then.split('`')" :key="k"><code v-if="k % 2">{{ part }}</code><template v-else>{{ part }}</template></template>
-          </p>
-        </div>
-      </div>
-    </section>
 
     <section class="closing" :class="{ on: arrived }">
       <div>
