@@ -5,13 +5,26 @@ import { sidebar } from './pages'
 // The site is served from /<repository name>/ on GitHub Pages.
 const base = '/agent-lamp/'
 
+// Runs before the page is drawn: the first page opens in the reader's language. A language
+// chosen in the menu wins (theme/Layout.vue keeps it), and a link to /ja/ stays what it is.
+const openInReadersLanguage = `(() => {
+  if (location.pathname !== '${base}') return
+  let lang
+  try { lang = localStorage.getItem('agent-lamp-lang') } catch {}
+  lang ||= (navigator.languages || [navigator.language]).map((l) => l.slice(0, 2)).find((l) => l === 'ja' || l === 'en')
+  if (lang === 'ja') location.replace('${base}ja/' + location.search + location.hash)
+})()`
+
 export default withMermaid(
   defineConfig({
     title: 'Agent Lamp',
     base,
     cleanUrls: true,
     srcExclude: ['test/**'],
-    head: [['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}logo.svg` }]],
+    head: [
+      ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}logo.svg` }],
+      ['script', {}, openInReadersLanguage],
+    ],
     mermaid: { flowchart: { useMaxWidth: false } },
     vite: { optimizeDeps: { include: ['mermaid'] } },
 
