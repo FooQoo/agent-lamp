@@ -54,7 +54,8 @@ fetch() (
     fail "download failed: $(tail -n 1 "$work/curl")"
   got=$(shasum -a 256 "$work/$archive" | cut -d ' ' -f 1)
   [ "$got" = "$sum" ] || fail "the download does not match its checksum and was not used"
-  mkdir "$work/new" && tar -xzf "$work/$archive" -C "$work/new" agent-lamp </dev/null 2>/dev/null &&
+  # The licenses of its libraries come with it.
+  mkdir "$work/new" && tar -xzf "$work/$archive" -C "$work/new" </dev/null 2>/dev/null &&
     chmod 755 "$work/new/agent-lamp" || fail "the archive cannot be unpacked"
   rm -rf "$data/bin/$version"
   mv "$work/new" "$data/bin/$version" || fail "cannot write to $data"

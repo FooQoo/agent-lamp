@@ -12,15 +12,19 @@
    scripts/package.sh
    ```
 
-Apple Silicon用とIntel用のファイルが `release-out/` にでき、チェックサムが `plugins/agent-lamp/release.conf` に書かれます。このファイルは、版の変更と一緒にコミットします。
+Apple Silicon用とIntel用のファイルが `release-out/` にでき、取得先とチェックサムが `plugins/agent-lamp/release.conf` に書かれます。配布ファイルには、使っているライブラリのライセンスも入ります。ライセンスが見つからないときや、プログラムに自分のホームフォルダの名前が入っているときは、途中で止まります。このファイルは、版の変更と一緒にコミットします。
 
 ## 公開する
 
-新しいプラグインを配る前に、`release.conf` の `url` の場所に配布ファイルを置きます。まだ公開版がないため、いまの `url` は空です。
+配布ファイルは、`main` より先に公開します。新しいプラグインは `main` から配られ、すぐに配布ファイルを取りに行くためです。
 
-::: tip 最初の公開の前に
-配布ファイルの公開場所と、プログラムに署名と公証を付けるかを決め、使っているライブラリのライセンス表示をまとめます。
-:::
+```sh
+git commit -am "chore: release 0.9.3" && git tag v0.9.3 && git push origin v0.9.3
+gh release create v0.9.3 --verify-tag release-out/*
+git push origin main
+```
+
+プログラムに開発者証明書の署名は付けていません。プラグインは `curl` で取得してチェックサムを照合するので、macOSに止められません。ブラウザでダウンロードしたものは、最初に止められます。
 
 ## 公開せずにダウンロードを試す
 

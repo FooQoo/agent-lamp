@@ -1,14 +1,16 @@
 # Install and start
 
-::: warning Not released yet
-There is no public release yet, so the plugin cannot download its program. Until then, run Agent Lamp from its repository: see [Set up and test](../dev/).
-:::
-
 You need a Mac and Claude Code or Codex. You do not need Node.js, Rust, or Homebrew.
 
 ## Claude Code
 
-1. Install the `agent-lamp` plugin from its marketplace with `/plugin`.
+1. Add the marketplace and install the plugin:
+
+   ```text
+   /plugin marketplace add FooQoo/agent-lamp
+   /plugin install agent-lamp@agent-lamp
+   ```
+
 2. Start a new session, or run `/reload-plugins` in the open ones.
 3. Run `/agent-lamp:board` to open the board.
 
@@ -16,7 +18,13 @@ You can also just say “open Agent Lamp”.
 
 ## Codex
 
-1. Install the plugin with `codex plugin`.
+1. Add the marketplace and install the plugin, in a terminal:
+
+   ```sh
+   codex plugin marketplace add FooQoo/agent-lamp
+   codex plugin add agent-lamp@agent-lamp
+   ```
+
 2. Run `/hooks` in Codex and trust the hooks of Agent Lamp. Codex runs a plugin's hooks only after that, and asks again after each update of the plugin.
 3. Say “open Agent Lamp”.
 

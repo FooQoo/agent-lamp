@@ -12,15 +12,19 @@ The plugin and the program are released together. The plugin names one exact ver
    scripts/package.sh
    ```
 
-This writes one archive for Apple silicon and one for Intel to `release-out/`, and their checksums to `plugins/agent-lamp/release.conf`. Commit that file with the version.
+This writes one archive for Apple silicon and one for Intel to `release-out/`, and their address and checksums to `plugins/agent-lamp/release.conf`. The archives also hold the licenses of all libraries. The script stops if a license is missing or if the program names your home folder. Commit that file with the version.
 
 ## Publish
 
-The archives have to be at the address in `url` in `release.conf` before anyone gets the new plugin. `url` is empty now, because there is no public release yet.
+Publish the archives before `main`: people get the new plugin from `main`, and it looks for its archives at once.
 
-::: tip Before the first release
-Decide where the archives are published, whether the program is signed and notarized, and collect the license notices of the libraries it contains.
-:::
+```sh
+git commit -am "chore: release 0.9.3" && git tag v0.9.3 && git push origin v0.9.3
+gh release create v0.9.3 --verify-tag release-out/*
+git push origin main
+```
+
+The program is not signed with a developer certificate. The plugin fetches it with `curl` and checks its checksum, so macOS does not hold it back; an archive downloaded with a browser would be blocked at first.
 
 ## Try the download without publishing
 

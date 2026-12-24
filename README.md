@@ -45,10 +45,21 @@ The cards fill the whole screen, and the chat that stopped just now is the large
 
 ## Install
 
-> [!NOTE]
-> There is no public release yet. Until then, [run Agent Lamp from this repository](docs/dev/index.md).
+Agent Lamp is a plugin for Claude Code and Codex on macOS, on Apple silicon and Intel. In Claude Code:
 
-Agent Lamp is a plugin for Claude Code and Codex on macOS, on Apple silicon and Intel. Install it, start a new session, and open the board:
+```text
+/plugin marketplace add FooQoo/agent-lamp
+/plugin install agent-lamp@agent-lamp
+```
+
+In Codex, from a terminal:
+
+```sh
+codex plugin marketplace add FooQoo/agent-lamp
+codex plugin add agent-lamp@agent-lamp
+```
+
+Then start a new session and open the board:
 
 | In Claude Code | What it does |
 |---|---|

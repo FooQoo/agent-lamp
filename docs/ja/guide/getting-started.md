@@ -1,14 +1,16 @@
 # インストールと起動
 
-::: warning まだ公開していません
-公開版がないため、プラグインはまだプログラムをダウンロードできません。それまでは、リポジトリから動かしてください。方法は[開発環境とテスト](../dev/)にあります。
-:::
-
 MacとClaude CodeかCodexがあれば使えます。Node.js、Rust、Homebrewは要りません。
 
 ## Claude Code
 
-1. `/plugin` で、`agent-lamp` プラグインを入れます。
+1. 配布元を登録して、プラグインを入れます。
+
+   ```text
+   /plugin marketplace add FooQoo/agent-lamp
+   /plugin install agent-lamp@agent-lamp
+   ```
+
 2. 新しいセッションを始めるか、開いているセッションで `/reload-plugins` を実行します。
 3. `/agent-lamp:board` を実行すると、ボードが開きます。
 
@@ -16,7 +18,13 @@ MacとClaude CodeかCodexがあれば使えます。Node.js、Rust、Homebrewは
 
 ## Codex
 
-1. `codex plugin` で、プラグインを入れます。
+1. ターミナルで、配布元を登録してプラグインを入れます。
+
+   ```sh
+   codex plugin marketplace add FooQoo/agent-lamp
+   codex plugin add agent-lamp@agent-lamp
+   ```
+
 2. Codexで `/hooks` を実行し、Agent Lampのhookを信頼します。Codexは、信頼したプラグインのhookだけを動かします。プラグインを更新すると、もう一度聞かれます。
 3. 「Agent Lampを開いて」と頼みます。
 

@@ -45,10 +45,21 @@ Agent Lampは、すべてのセッションを、いまいる場所から見え�
 
 ## インストール
 
-> [!NOTE]
-> まだ公開版はありません。それまでは、[このリポジトリから動かして](docs/ja/dev/index.md)ください。
+Agent Lampは、macOS（Apple SiliconとIntel）で動く、Claude CodeとCodexのプラグインです。Claude Codeでは、次の2つを実行します。
 
-Agent Lampは、macOS（Apple SiliconとIntel）で動く、Claude CodeとCodexのプラグインです。入れてから新しいセッションを始め、ボードを開きます。
+```text
+/plugin marketplace add FooQoo/agent-lamp
+/plugin install agent-lamp@agent-lamp
+```
+
+Codexでは、ターミナルで次の2つを実行します。
+
+```sh
+codex plugin marketplace add FooQoo/agent-lamp
+codex plugin add agent-lamp@agent-lamp
+```
+
+入れてから新しいセッションを始め、ボードを開きます。
 
 | Claude Codeで | 動き |
 |---|---|
