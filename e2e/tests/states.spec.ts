@@ -33,25 +33,15 @@ test('a chat works, waits, goes on, finishes, and leaves while the page is open'
 test('chats of three tools share the board, each with its mark', async ({ page, lamp }) => {
   await page.goto(lamp.url);
   lamp.hook('PermissionRequest', 'Pay', { tool_name: 'Bash' });
-  // Codex and Antigravity name their chats in files, which this board's home does not have.
   lamp.hook('PermissionRequest', 'Search', { tool_name: 'apply_patch' }, { agent: 'codex' });
-  lamp.agyHook('PreToolUse', 'Notes', { toolCall: { name: 'run_command' } });
-  lamp.agyStatus('tool_use', 'Notes');
+  lamp.agyHook('PreToolUse', 'Notes', { workspacePaths: ['/x/work-notes'], toolCall: { name: 'ask_question' } });
   await expect(cards(page)).toHaveCount(3);
   await expect(card(page, 'Pay').locator('.source')).toHaveText('Claude');
   await expect(card(page, 'Search').locator('.source')).toHaveText('Codex');
-  await expect(card(page, 'Notes').locator('.source')).toHaveText('Agy');
-  await expect(card(page, 'Notes')).toContainText('Allow run_command?');
-});
-
-test('a cancelled Antigravity turn does not stay yellow', async ({ page, lamp }) => {
-  await page.goto(lamp.url);
-  lamp.agyHook('PreToolUse', 'Notes', { toolCall: { name: 'run_command' } });
-  lamp.agyStatus('working', 'Notes');
-  lamp.agyStatus('tool_use', 'Notes');
-  await expect(card(page, 'Notes')).toHaveClass(/waiting/);
-  lamp.agyStatus('idle', 'Notes');
-  await expect(card(page, 'Notes')).toHaveClass(/done/);
+  // Antigravity names its chats in a file that this board's home does not have: the folder shows.
+  const agy = card(page, 'work-notes');
+  await expect(agy.locator('.source')).toHaveText('Agy');
+  await expect(agy).toContainText('Has a question');
 });
 
 test('subagents are counted, and one that asks turns the card yellow until it is answered', async ({ page, lamp }) => {

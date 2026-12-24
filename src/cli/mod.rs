@@ -15,9 +15,7 @@ const USAGE: &str = "usage: agent-lamp <command>
   demo [--clear]       show sample cards, or remove them
   skills               print the instructions for a coding agent
   serve                run the server in the foreground
-  hook --agent <name>  report a hook event of claude, codex, or agy from standard input
-  status-line --agent agy
-                       report the state in Antigravity's status line, and print a line";
+  hook --agent <name>  report a hook event of claude, codex, or agy from standard input";
 
 pub fn run() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -27,14 +25,6 @@ pub fn run() -> ExitCode {
             // Whatever happens, the agent must not notice.
             std::panic::set_hook(Box::new(|_| {}));
             let _ = std::panic::catch_unwind(|| agent::run(name));
-            ExitCode::SUCCESS
-        }
-        ["status-line", "--agent", "agy"] => {
-            std::panic::set_hook(Box::new(|_| {}));
-            println!(
-                "{}",
-                std::panic::catch_unwind(agent::status_line).unwrap_or_default()
-            );
             ExitCode::SUCCESS
         }
         ["serve"] => match server::serve(Settings::load()) {

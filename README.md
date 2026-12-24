@@ -32,15 +32,7 @@ You can also ask in words, such as “open Agent Lamp”; in Codex, that is the 
 
 All tools share one board, and each card says which tool it belongs to. Install the plugin in any of them.
 
-### Antigravity
-
-Antigravity's hooks do not tell when it waits for your approval; the status line of its command line does. After you install the plugin, enter this once in `agy`:
-
-```text
-/statusline sh ~/.gemini/config/plugins/agent-lamp/scripts/agent-lamp status-line --agent agy
-```
-
-It replaces the status line with the model and the context used. Without it, cards still show working, questions, and done, but not approvals, and a turn you cancel stays on the board as working. The Antigravity app has no status line, so the same holds there.
+In Antigravity, cards show working, questions, and done. Its hooks do not tell when it waits for your approval or when you cancel a turn, so such a chat stays on the board as working. Subagents are not shown.
 
 After you install or change the plugin, start a new session or run `/reload-plugins` in the open ones.
 

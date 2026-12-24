@@ -44,34 +44,6 @@ pub fn run(agent: &str) {
     send(&Settings::load(), &report);
 }
 
-/// The status line of Antigravity: reports a change and returns the text to show.
-pub fn status_line() -> String {
-    let at = now_ms();
-    let mut input = String::new();
-    let _ = std::io::stdin().read_to_string(&mut input);
-    let Ok(payload) = serde_json::from_str::<Value>(&input) else {
-        return String::new();
-    };
-    let settings = Settings::load();
-    let conversation = field(&payload, "conversation_id").unwrap_or_default();
-    if let Some(memory) = agy::Seen::new(&settings.data_dir, conversation) {
-        let last = memory.read();
-        let (seen, event) = agy::status(&payload, last.as_deref(), at);
-        if last.as_deref() != Some(seen.as_str()) {
-            memory.write(&seen);
-        }
-        if event.is_some() {
-            let report = Report {
-                event,
-                may_start: true,
-                settings_are_current: false,
-            };
-            send(&settings, &report);
-        }
-    }
-    agy::line(&payload)
-}
-
 fn field<'a>(payload: &'a Value, key: &str) -> Option<&'a str> {
     payload.get(key)?.as_str().filter(|v| !v.is_empty())
 }

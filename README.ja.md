@@ -32,15 +32,7 @@ macOS（Apple SiliconとIntel）向けの、Claude Code、Codex、Antigravity（
 
 どのツールも同じボードを使い、カードにはどのツールのものかが出ます。1つだけに入れても、全部に入れてもかまいません。
 
-### Antigravity
-
-Antigravityのhookだけでは、許可を待っていることが分かりません。コマンドライン版のステータス行には出るので、プラグインを入れたあと、`agy` で一度だけ次を入力してください。
-
-```text
-/statusline sh ~/.gemini/config/plugins/agent-lamp/scripts/agent-lamp status-line --agent agy
-```
-
-ステータス行には、代わりにモデル名とコンテキストの使用率が出ます。設定しない場合も、作業中、質問、完了は出ますが、許可待ちは出ず、途中で取り消した作業は「作業中」のまま残ります。Antigravityのアプリ版にはステータス行がないため、同じ制限があります。
+Antigravityでは、作業中、質問、完了が出ます。許可待ちや、途中で取り消したことはhookから分からないため、その間は「作業中」のままになります。サブエージェントは出ません。
 
 プラグインを入れたり設定を変えたりしたあとは、新しいセッションを始めるか、開いているセッションで `/reload-plugins` を実行してください。
 

@@ -56,12 +56,6 @@ export class Lamp {
     this.run(['hook', '--agent', 'agy'], JSON.stringify(payload));
   }
 
-  /** What Antigravity does with its status line. */
-  agyStatus(state: string, conversation: string): string {
-    const payload = { agent_state: state, conversation_id: conversation, conversation_title: conversation };
-    return this.run(['status-line', '--agent', 'agy'], JSON.stringify(payload));
-  }
-
   /** Several hooks at the same moment, as busy sessions run them. */
   async hooksTogether(events: [event: string, session: string, more?: Payload][]): Promise<void> {
     await Promise.all(events.map(([event, session, more]) => new Promise<void>((resolve, reject) => {
