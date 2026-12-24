@@ -8,7 +8,7 @@
 
 Agent Lampは、iPadや2台目の画面に出しておくボードです。Claude CodeとCodexのどのセッションが作業中で、どれがあなたを待っていて、どれが終わったかが分かります。出したままにして、明るくなるまで別のことをしていられます。
 
-[English](README.md) · [使い方](docs/ja/guide/index.md) · [開発者向け](docs/ja/dev/index.md) · [ライセンス](LICENSE)
+[English](README.md) · [サイト](https://fooqoo.github.io/agent-lamp/ja/) · [使い方](docs/ja/guide/index.md) · [開発者向け](docs/ja/dev/index.md) · [ライセンス](LICENSE)
 
 ![ローカル完結](https://img.shields.io/badge/data-local%20only-0b7a3b)
 ![Claude CodeとCodex](https://img.shields.io/badge/agents-Claude%20Code%20%7C%20Codex-0b7a3b)

@@ -8,7 +8,7 @@
 
 Agent Lamp is a board for your iPad or second screen. It shows which Claude Code and Codex sessions are working, which wait for you, and which are done. Leave it open, and get on with something else until it lights up.
 
-[日本語](README.ja.md) · [Guide](docs/guide/index.md) · [Developer guide](docs/dev/index.md) · [License](LICENSE)
+[日本語](README.ja.md) · [Website](https://fooqoo.github.io/agent-lamp/) · [Guide](docs/guide/index.md) · [Developer guide](docs/dev/index.md) · [License](LICENSE)
 
 ![Local only](https://img.shields.io/badge/data-local%20only-0b7a3b)
 ![Claude Code and Codex](https://img.shields.io/badge/agents-Claude%20Code%20%7C%20Codex-0b7a3b)

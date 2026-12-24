@@ -54,6 +54,7 @@ export default withMermaid(
 
     themeConfig: {
       logo: '/logo.svg',
+      socialLinks: [{ icon: 'github', link: 'https://github.com/fooqoo/agent-lamp' }],
       search: {
         provider: 'local',
         options: {
