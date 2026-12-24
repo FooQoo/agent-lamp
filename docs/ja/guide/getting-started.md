@@ -25,7 +25,7 @@ macOS 11以降、Windows 10以降、LinuxのClaude CodeかCodexで使えます�
    codex plugin add agent-lamp@agent-lamp
    ```
 
-2. Codexで `/hooks` を実行し、Agent Lampのhookを信頼します。Codexは、信頼したプラグインのhookだけを動かします。更新でhookが変わると、もう一度聞かれます。
+2. Codexで `/hooks` を実行し、Agent Lampのhookを信頼します。Codexは、信頼したプラグインのhookだけを動かします。Codexはプラグインを自動で更新し、更新のたびにもう一度信頼を求めます。
 3. 「Agent Lampを開いて」と頼みます。
 
 ## 最初のセッションで起きること

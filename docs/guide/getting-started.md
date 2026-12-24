@@ -25,7 +25,7 @@ You can also just say “open Agent Lamp”.
    codex plugin add agent-lamp@agent-lamp
    ```
 
-2. Run `/hooks` in Codex and trust the hooks of Agent Lamp. Codex runs a plugin's hooks only after that, and asks again when an update changes them.
+2. Run `/hooks` in Codex and trust the hooks of Agent Lamp. Codex runs a plugin's hooks only after that. It updates plugins by itself, and wants you to trust the hooks again after every update.
 3. Say “open Agent Lamp”.
 
 ## What happens at the first session

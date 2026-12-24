@@ -20,6 +20,12 @@ The board shows only what both tools can tell. Claude Code knows more, such as w
 | The chat's name | Yes | Yes |
 | Stopped by an error | Yes, as **Needs your reply** | **No**: the card keeps saying it is at work |
 
+## Permissions
+
+The card stays yellow until the tool you allowed has finished, because neither tool says when you answered.
+
+In Codex, a reviewer of its own can decide for you, and often does by default (`approvals_reviewer = "auto_review"`). The card then stays at work: nobody waits for you. Rules of an administrator can still ask you; the board cannot tell those apart.
+
 ## Differences in use
 
 | | Claude Code | Codex |

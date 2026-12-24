@@ -4,8 +4,8 @@
 mod claude;
 mod codex;
 mod contract;
+mod records;
 mod shared;
-mod title;
 
 use std::io::Read;
 

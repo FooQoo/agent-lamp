@@ -1,16 +1,17 @@
-//! The chat's name from the files the agents keep. Their format is not a public
-//! interface: when it changes, the board shows the folder instead.
+//! What only the agents' own files tell: a chat's name, and who answers when Codex
+//! asks for permission. Their format is not a public interface: when it changes, the
+//! board shows the folder instead, and takes every question for one to the person.
 
 use std::fs::File;
-use std::io::{Read, Seek, SeekFrom};
+use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
 const TAIL: u64 = 8_000_000;
 
-/// Claude Code notes the name in the transcript.
-pub(super) fn from_transcript(path: &str) -> Option<String> {
+/// Claude Code notes the chat's name in the transcript.
+pub(super) fn claude_title(path: &str) -> Option<String> {
     let path = match path.strip_prefix("~/") {
         Some(rest) => home()?.join(rest),
         None => path.into(),
@@ -19,11 +20,36 @@ pub(super) fn from_transcript(path: &str) -> Option<String> {
 }
 
 /// Codex appends every new name of a chat to one index file.
-pub(super) fn from_codex_index(session: &str) -> Option<String> {
+pub(super) fn codex_title(session: &str) -> Option<String> {
     let codex = std::env::var_os("CODEX_HOME")
         .map(PathBuf::from)
         .or_else(|| Some(home()?.join(".codex")))?;
     indexed_title(&tail(&codex.join("session_index.jsonl"))?, session)
+}
+
+/// Codex notes the settings of every turn in the transcript, among them who decides
+/// about permissions: the person, or a reviewer of its own.
+pub(super) fn codex_reviews_itself(transcript: &str) -> bool {
+    File::open(transcript)
+        .is_ok_and(|file| reviewer(BufReader::new(file)).as_deref() == Some("auto_review"))
+}
+
+/// Who decides in the newest turn. A turn can go on for many megabytes after its
+/// record, so this reads the whole transcript, one line at a time.
+fn reviewer(mut transcript: impl BufRead) -> Option<String> {
+    const TYPE: &[u8] = b"\"turn_context\"";
+    let (mut line, mut newest) = (Vec::new(), Vec::new());
+    while transcript.read_until(b'\n', &mut line).ok()? > 0 {
+        // The type is among the first fields of a record.
+        if line.windows(TYPE.len()).take(200).any(|w| w == TYPE) {
+            std::mem::swap(&mut line, &mut newest);
+        }
+        line.clear();
+    }
+    let record: Value = serde_json::from_slice(&newest).ok()?;
+    let turn = record["type"] == "turn_context";
+    let reviewer = record["payload"]["approvals_reviewer"].as_str()?;
+    turn.then(|| reviewer.to_owned())
 }
 
 fn home() -> Option<PathBuf> {
@@ -111,7 +137,30 @@ mod tests {
     }
 
     #[test]
+    fn the_newest_turn_says_who_decides_about_permissions() {
+        let turn = |who: &str| {
+            format!(r#"{{"type":"turn_context","payload":{{"approvals_reviewer":"{who}"}}}}"#)
+        };
+        let chat = format!(
+            r#"{{"type":"response_item","payload":{{"text":"{}"}}}}"#,
+            "turn_context ".repeat(1000)
+        );
+        let read = |lines: &[&str]| reviewer(lines.join("\n").as_bytes());
+        let (person, itself) = (turn("user"), turn("auto_review"));
+        assert_eq!(
+            read(&[&person, &itself, &chat, &chat]).as_deref(),
+            Some("auto_review")
+        );
+        assert_eq!(
+            read(&[&itself, &person, &chat, "cut off"]).as_deref(),
+            Some("user")
+        );
+        assert_eq!(read(&[&chat]), None);
+        assert!(!codex_reviews_itself("/nonexistent/t.jsonl"));
+    }
+
+    #[test]
     fn a_missing_transcript_has_no_name() {
-        assert_eq!(from_transcript("/nonexistent/t.jsonl"), None);
+        assert_eq!(claude_title("/nonexistent/t.jsonl"), None);
     }
 }

@@ -4,8 +4,8 @@
 use serde_json::Value;
 
 use super::contract::{Agent, Reading, Signal};
+use super::records;
 use super::shared::{self, field};
-use super::title;
 
 pub(super) struct Claude;
 
@@ -37,7 +37,7 @@ impl Agent for Claude {
     fn title(&self, payload: &Value) -> Option<String> {
         field(payload, "session_title")
             .map(Into::into)
-            .or_else(|| title::from_transcript(field(payload, "transcript_path")?))
+            .or_else(|| records::claude_title(field(payload, "transcript_path")?))
     }
 }
 
