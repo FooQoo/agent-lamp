@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use super::{Report, field, folder, mcp_or_tool, title};
-use crate::domain::{Event, Reason, State, Subagent, SubagentStatus, Task};
+use crate::domain::{Event, Reason, State, Subagent, SubagentStatus};
 use crate::foundation::files;
 
 const SOURCE: &str = "antigravity";
@@ -82,8 +82,7 @@ fn event(payload: &Value, at: u64) -> Option<Event> {
 pub(super) fn status(payload: &Value, last: Option<&str>, at: u64) -> (String, Option<Event>) {
     let state = field(payload, "agent_state").unwrap_or_default();
     let title = field(payload, "conversation_title");
-    let running = payload["task_count"].as_u64().unwrap_or(0).min(99);
-    let seen = format!("{state}\n{}\n{running}", title.unwrap_or_default());
+    let seen = format!("{state}\n{}", title.unwrap_or_default());
     let before = last.map(|last| last.split('\n').next().unwrap_or_default());
     let change = match (before, state) {
         _ if last == Some(seen.as_str()) => None,
@@ -101,15 +100,6 @@ pub(super) fn status(payload: &Value, last: Option<&str>, at: u64) -> (String, O
             project: field(payload, "cwd").map(folder),
             title: title.map(Into::into),
             state: Some(state),
-            // It tells how many there are, not which.
-            tasks: Some(
-                (0..running)
-                    .map(|n| Task {
-                        id: n.to_string(),
-                        kind: "task".into(),
-                    })
-                    .collect(),
-            ),
             at: Some(at),
             ..Event::default()
         })
@@ -253,7 +243,7 @@ mod tests {
 
     fn state_after(last: Option<&str>, now: &str) -> Option<State> {
         let payload = json!({ "agent_state": now, "conversation_id": "c", "cwd": "/x/shop" });
-        let last = last.map(|state| format!("{state}\n\n0"));
+        let last = last.map(|state| format!("{state}\n"));
         status(&payload, last.as_deref(), 1).1.and_then(|e| e.state)
     }
 
@@ -278,7 +268,7 @@ mod tests {
     #[test]
     fn a_new_name_is_reported_without_a_new_state() {
         let payload = json!({ "agent_state": "working", "conversation_id": "c", "conversation_title": "Chat" });
-        let (seen, e) = status(&payload, Some("working\n\n0"), 1);
+        let (seen, e) = status(&payload, Some("working\n"), 1);
         assert_eq!(e.unwrap().title.as_deref(), Some("Chat"));
         assert!(status(&payload, Some(&seen), 2).1.is_none());
     }
@@ -301,14 +291,5 @@ mod tests {
             assert!(Seen::new(&dir, unsafe_id).is_none());
         }
         let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn the_number_of_background_tasks_is_news() {
-        let with = |count: u64| json!({ "agent_state": "idle", "conversation_id": "c", "task_count": count });
-        let e = status(&with(2), Some("idle\n\n0"), 1).1.unwrap();
-        assert_eq!(e.tasks.unwrap().len(), 2);
-        let e = status(&with(0), Some("idle\n\n2"), 2).1.unwrap();
-        assert_eq!(e.tasks, Some(Vec::new()));
     }
 }

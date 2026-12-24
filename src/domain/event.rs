@@ -18,10 +18,6 @@ pub struct Event {
     pub detail: Option<String>,
     /// A subagent that started or stopped.
     pub subagent: Option<Subagent>,
-    /// A task that now runs in the background.
-    pub task: Option<Task>,
-    /// All tasks that run in the background, in place of those known so far.
-    pub tasks: Option<Vec<Task>>,
     /// The subagent this event happened in.
     pub agent: Option<String>,
     /// When it happened, in Unix milliseconds. Orders events that arrive out of order.
@@ -60,14 +56,6 @@ pub struct Subagent {
     #[serde(rename = "type")]
     pub kind: String,
     pub status: SubagentStatus,
-}
-
-/// A shell command, a monitor, or the like that outlives the turn that started it.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Task {
-    pub id: String,
-    #[serde(rename = "type")]
-    pub kind: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

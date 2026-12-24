@@ -5,4 +5,4 @@ mod board;
 mod event;
 
 pub use board::{Board, SUBAGENT_QUIET_MS, Snapshot};
-pub use event::{Event, Reason, State, Subagent, SubagentStatus, Task};
+pub use event::{Event, Reason, State, Subagent, SubagentStatus};
